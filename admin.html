@@ -848,6 +848,49 @@
                             <div id="product-breakdown-list" class="hidden"></div>
                         </div>
                     </div>
+
+                    <!-- Live Plugin Usage & Active Users (Trial + Paid) -->
+                    <div class="studio-card rounded-2xl p-5 border border-slate-200 dark:border-white/10 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-white/5 pb-3">
+                            <div>
+                                <h3 class="font-heading font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                                    <i data-lucide="activity" class="w-4 h-4 text-brand"></i>
+                                    <span>Live Plugin Usage (Trial + Paid Users)</span>
+                                </h3>
+                                <p class="text-[11px] text-slate-500 dark:text-gray-400">Tracks anonymous plugin launches inside After Effects (v3.9.1+)</p>
+                            </div>
+                            <span id="telemetry-launches-badge" class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-brand/10 text-brand border border-brand/20 w-fit">0 Total Launches</span>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-dark-base border border-slate-200 dark:border-white/5">
+                                <div class="text-[10px] font-semibold uppercase text-slate-500 dark:text-gray-400">Total Users</div>
+                                <div id="tel-total-unique" class="font-heading font-black text-xl text-slate-900 dark:text-white mt-0.5">0</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-dark-base border border-slate-200 dark:border-white/5">
+                                <div class="text-[10px] font-semibold uppercase text-slate-500 dark:text-gray-400">Active Today (24h)</div>
+                                <div id="tel-active-24h" class="font-heading font-black text-xl text-emerald-500 mt-0.5">0</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-dark-base border border-slate-200 dark:border-white/5">
+                                <div class="text-[10px] font-semibold uppercase text-slate-500 dark:text-gray-400">Active 7 Days</div>
+                                <div id="tel-active-7d" class="font-heading font-black text-xl text-sky-400 mt-0.5">0</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-dark-base border border-slate-200 dark:border-white/5">
+                                <div class="text-[10px] font-semibold uppercase text-slate-500 dark:text-gray-400">Active 30 Days</div>
+                                <div id="tel-active-30d" class="font-heading font-black text-xl text-purple-400 mt-0.5">0</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-dark-base border border-slate-200 dark:border-white/5">
+                                <div class="text-[10px] font-semibold uppercase text-slate-500 dark:text-gray-400">Paid vs Trial</div>
+                                <div id="tel-status-mix" class="font-mono font-bold text-xs text-slate-800 dark:text-gray-200 mt-1.5">0 Paid / 0 Trial</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-dark-base border border-slate-200 dark:border-white/5">
+                                <div class="text-[10px] font-semibold uppercase text-slate-500 dark:text-gray-400">Mac vs Win</div>
+                                <div id="tel-os-mix" class="font-mono font-bold text-xs text-slate-800 dark:text-gray-200 mt-1.5">0 Mac / 0 Win</div>
+                            </div>
+                        </div>
+
+                        <div id="tel-version-pills" class="flex items-center gap-2 flex-wrap text-[11px] font-mono text-gray-400"></div>
+                    </div>
                 </section>
 
             <!-- ===================================================================== -->
@@ -3134,10 +3177,26 @@
         async function fetchMetrics() {
             try {
                 // Fetch metrics & orders in parallel for 100% realtime dashboard
-                const [data, ordersData] = await Promise.all([
+                const [data, ordersData, telData] = await Promise.all([
                     adminFetch('/api/admin/metrics'),
-                    adminFetch('/api/admin/orders?limit=100').catch(() => ({ orders: [] }))
+                    adminFetch('/api/admin/orders?limit=100').catch(() => ({ orders: [] })),
+                    adminFetch('/api/admin/telemetry').catch(() => null)
                 ]);
+
+                if (telData && telData.success && telData.telemetry) {
+                    const t = telData.telemetry;
+                    safeSetText('tel-total-unique', t.totalUniqueUsers || 0);
+                    safeSetText('tel-active-24h', t.dailyActiveUsers || 0);
+                    safeSetText('tel-active-7d', t.weeklyActiveUsers || 0);
+                    safeSetText('tel-active-30d', t.monthlyActiveUsers || 0);
+                    safeSetText('telemetry-launches-badge', `${t.totalLaunches || 0} Total Launches`);
+                    safeSetText('tel-status-mix', `${(t.byStatus && t.byStatus.active) || 0} Paid / ${(t.byStatus && t.byStatus.trial) || 0} Trial`);
+                    safeSetText('tel-os-mix', `${(t.byOs && t.byOs.mac) || 0} Mac / ${(t.byOs && t.byOs.win) || 0} Win`);
+                    const vEl = document.getElementById('tel-version-pills');
+                    if (vEl && Array.isArray(t.byVersion)) {
+                        vEl.innerHTML = t.byVersion.map(v => `<span class="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-gray-300">v${escapeHtml(v.version)}: <strong class="text-brand">${v.count}</strong></span>`).join('');
+                    }
+                }
 
                 if (!data || !data.success || !data.metrics) return;
                 const m = data.metrics;

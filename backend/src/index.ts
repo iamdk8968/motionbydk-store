@@ -78,6 +78,7 @@ import {
   deleteRelease,
   rollbackRelease,
 } from './releaseManager';
+import { recordTelemetryPing, getTelemetrySummary } from './telemetry';
 import {
   listAdminCoupons,
   createCoupon,
@@ -1114,6 +1115,20 @@ export default {
       }
 
       // =======================================================================
+      // 10B. ANONYMOUS PLUGIN TELEMETRY PING (POST /api/telemetry/ping)
+      // =======================================================================
+      if (pathname === '/api/telemetry/ping' && request.method === 'POST') {
+        const clientIp = request.headers.get('CF-Connecting-IP') || request.headers.get('x-real-ip') || 'unknown';
+        if (!checkRateLimit(`telemetry:${clientIp}`, 30, 60000)) {
+          return jsonResponse({ success: false, error: 'Rate limit exceeded' }, 429, corsHeaders);
+        }
+        let body: any = {};
+        try { body = await request.json(); } catch {}
+        const result = await recordTelemetryPing(env.DB, body);
+        return jsonResponse(result, 200, corsHeaders);
+      }
+
+      // =======================================================================
       // ADMIN & OBSERVABILITY ENDPOINTS (/api/admin/*)
       // =======================================================================
       if (pathname.startsWith('/api/admin/')) {
@@ -1139,6 +1154,14 @@ export default {
         // 3. Admin Metrics (GET /api/admin/metrics)
         if (pathname === '/api/admin/metrics' && request.method === 'GET') {
           return handleAdminMetrics(request, env, corsHeaders);
+        }
+
+        // 3B. Admin Plugin Telemetry (GET /api/admin/telemetry)
+        if (pathname === '/api/admin/telemetry' && request.method === 'GET') {
+          const auth = await authenticateAdmin(request, env);
+          if (!auth.valid || !auth.user) return jsonResponse({ success: false, error: auth.error || 'Unauthorized' }, 401, corsHeaders);
+          const telemetry = await getTelemetrySummary(env.DB);
+          return jsonResponse({ success: true, telemetry }, 200, corsHeaders);
         }
 
         // 4. Admin Orders List (GET /api/admin/orders)
