@@ -616,7 +616,7 @@
                 </button>
                 <button onclick="navigateTo('combo'); toggleMobileMenu();" class="w-full text-left block text-sm font-bold text-amber-400 py-2.5 border-b border-white/5 flex items-center justify-between">
                     <span>🔥 Studio Creator Deal (Pro Plugin)</span>
-                    <span class="text-[10px] bg-amber-400 text-black px-2 py-0.5 rounded font-black"><span class="creator-deal-offer-price">₹199</span> • FIRST100</span>
+                    <span class="text-[10px] bg-amber-400 text-black px-2 py-0.5 rounded font-black"><span class="creator-deal-base-price">₹299</span></span>
                 </button>
                 <button onclick="navigateTo('home'); toggleMobileMenu(); setTimeout(function(){ document.getElementById('about')?.scrollIntoView({behavior:'smooth'}); }, 150);" class="w-full text-left block text-sm font-semibold text-gray-300 hover:text-brand py-2 border-b border-white/5">
                     👤 About Dhananjay Kumar
@@ -635,7 +635,7 @@
                 </div>
                 <a id="mobileBuyBtn" href="#checkout" onclick="openCashfreeModal('ae-workflow-pro'); toggleMobileMenu(); return false;" class="w-full block text-center py-3 bg-brand text-black font-extrabold text-sm rounded-xl cursor-pointer">Buy AE Workflow Pro (<span class="pricing-card-currency-symbol">₹</span><span class="pricing-card-price-value">299</span>)</a>
                 <button onclick="openCashfreeModal('ae-workflow-pro'); toggleMobileMenu();" class="w-full text-center py-2.5 bg-emerald-950 text-emerald-400 border border-emerald-500/40 font-bold text-xs rounded-xl cursor-pointer">Instant UPI &amp; Card Pay (<span class="pricing-card-currency-symbol">₹</span><span class="pricing-card-price-value">299</span>)</button>
-                <button onclick="navigateTo('combo'); toggleMobileMenu();" class="w-full text-center py-2.5 bg-dark-card border border-white/10 text-white font-semibold text-xs rounded-xl cursor-pointer">Explore Creator Deal (<span class="creator-deal-offer-price">₹199</span> w/ FIRST100)</button>
+                <button onclick="navigateTo('combo'); toggleMobileMenu();" class="w-full text-center py-2.5 bg-dark-card border border-white/10 text-white font-semibold text-xs rounded-xl cursor-pointer">Explore Creator Deal (<span class="creator-deal-base-price">₹299</span>)</button>
             </div>
         </div>
     </header>
@@ -968,9 +968,6 @@
                                 <div class="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/85 backdrop-blur-md text-[10px] font-mono text-amber-400 border border-amber-400/40">
                                     Pro Extension + Starter Pack
                                 </div>
-                                <div class="absolute top-2 right-2 px-2 py-0.5 rounded bg-emerald-500 text-black text-[9px] font-black tracking-wide shadow-md">
-                                    FIRST100
-                                </div>
                             </div>
 
                             <div class="flex items-center gap-2 mb-1.5">
@@ -992,7 +989,7 @@
                                 <span class="font-heading font-black text-xl text-amber-400 vault-combo-price">₹399</span>
                                 <span class="text-xs text-gray-500 line-through">₹499</span>
                             </div>
-                            <button onclick="openCashfreeModal('combo-creator-deal', 'FIRST100')" class="w-9 h-9 rounded-xl bg-amber-400 hover:bg-amber-300 text-black flex items-center justify-center flex-shrink-0 transition-transform hover:scale-105 shadow-md cursor-pointer" title="Claim Deal with Coupon FIRST100" aria-label="Buy AE Workflow Pro + 50GB Vault Combo Deal">
+                            <button onclick="openCashfreeModal('combo-creator-deal')" class="w-9 h-9 rounded-xl bg-amber-400 hover:bg-amber-300 text-black flex items-center justify-center flex-shrink-0 transition-transform hover:scale-105 shadow-md cursor-pointer" title="Buy AE Workflow Pro + 50GB Vault Combo Deal" aria-label="Buy AE Workflow Pro + 50GB Vault Combo Deal">
                                 <i data-lucide="arrow-right" class="w-4 h-4 text-black"></i>
                             </button>
                         </div>
@@ -1707,9 +1704,6 @@
                                     <span class="pricing-card-price-value font-heading font-black text-4xl sm:text-5xl text-white">499</span>
                                     <span class="pricing-card-currency-code text-xs text-gray-400 font-mono ml-1">INR</span>
                                 </div>
-                                <span class="text-[11px] text-amber-400 font-medium block mt-1">
-                                    ⚡ Apply code <strong class="font-mono text-white underline cursor-pointer" onclick="openCashfreeModal('ae-workflow-pro', 'FIRST100')">FIRST100</strong> for discount!
-                                </span>
                             </div>
                         </div>
 
@@ -1786,7 +1780,7 @@
                     <div class="flex items-center gap-2">
                         <span class="text-[10px] font-mono font-bold text-sky-400 bg-sky-400/15 border border-sky-400/30 px-3 py-1 rounded-full uppercase">Creator Asset Kit</span>
                         <button onclick="navigateTo('combo')" class="text-xs font-bold text-amber-400 hover:text-white transition-colors cursor-pointer flex items-center gap-1 bg-amber-400/10 border border-amber-400/30 px-3 py-1 rounded-xl">
-                            <span>View Studio Creator Deal (<span class="creator-deal-offer-price">₹199</span> w/ FIRST100)</span>
+                            <span>View Studio Creator Deal (<span class="creator-deal-base-price">₹299</span>)</span>
                             <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
                         </button>
                     </div>
@@ -1999,7 +1993,6 @@
                         <div class="flex-1">
                             <div class="flex items-center gap-3 mb-4">
                                 <span class="text-xs font-mono font-black text-black bg-gradient-to-r from-amber-400 to-yellow-400 px-3 py-1 rounded-full uppercase tracking-wider">05 • ALL-IN-ONE COMBO OFFER</span>
-                                <span class="text-xs font-bold text-amber-400 bg-amber-400/10 px-2.5 py-0.5 rounded-md border border-amber-400/30"><span class="vault-combo-offer-price">₹299</span> WITH COUPON FIRST100</span>
                             </div>
                             <h4 class="font-heading font-black text-2xl sm:text-3xl text-white mb-3 group-hover:text-amber-400 transition-colors">
                                 AE Workflow Pro + 50GB Vault Suite
@@ -2028,7 +2021,7 @@
                         </div>
 
                         <!-- Graphic Preview Image -->
-                        <div class="w-full lg:w-72 aspect-square rounded-xl overflow-hidden border border-amber-400/40 shadow-2xl relative group-hover:scale-105 transition-transform duration-500 flex-shrink-0 cursor-pointer" onclick="openCashfreeModal('combo-creator-deal', 'FIRST100')">
+                        <div class="w-full lg:w-72 aspect-square rounded-xl overflow-hidden border border-amber-400/40 shadow-2xl relative group-hover:scale-105 transition-transform duration-500 flex-shrink-0 cursor-pointer" onclick="openCashfreeModal('combo-creator-deal')">
                             <picture>
                                 <source srcset="assets/combo_deal_banner.webp" type="image/webp">
                                 <img src="assets/combo_deal_banner.png" alt="AE Workflow Pro + 50GB Vault Combo" class="w-full h-full object-cover" width="600" height="600" loading="lazy" decoding="async" onerror="this.src='assets/vault_hero_mockup.png'">
@@ -2036,7 +2029,7 @@
                             <div class="absolute inset-0 bg-gradient-to-t from-dark-base via-transparent to-transparent"></div>
                             <div class="absolute bottom-3 left-3 right-3 bg-dark-card/95 backdrop-blur-md p-2 rounded-lg border border-amber-400/30 text-[11px] text-gray-200 font-mono flex items-center justify-between">
                                 <span class="text-amber-400 font-bold">Pro Plugin + 50GB Vault</span>
-                                <span class="text-emerald-400 font-bold"><span class="vault-combo-price">₹399</span> (<span class="vault-combo-offer-price">₹299</span> w/ Code)</span>
+                                <span class="text-emerald-400 font-bold"><span class="vault-combo-price">₹399</span></span>
                             </div>
                         </div>
                     </div>
@@ -2057,22 +2050,11 @@
                         Everything you need for viral video editing: Full AE Workflow Pro extension license with 3D Spatial Carousels, mouse dock physics, and kinetic bezier curves PLUS the entire 50GB Creator Vault!
                     </p>
 
-                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto mb-6">
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto mb-2">
                         <button onclick="openCashfreeModal('combo-creator-deal')" class="w-full sm:w-auto flex-1 inline-flex items-center justify-center px-8 py-4 bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-black font-heading font-extrabold text-base rounded-xl shadow-lg transition-all gap-2 cursor-pointer">
                             <i data-lucide="zap" class="w-5 h-5 text-black"></i>
                             <span>Buy AE Workflow + 50GB Vault (<span class="vault-combo-price">₹399</span>)</span>
                             <i data-lucide="arrow-right" class="w-5 h-5"></i>
-                        </button>
-                    </div>
-
-                    <!-- Promo Highlight -->
-                    <div class="p-4 rounded-xl bg-amber-400/10 border border-amber-400/30 text-left flex flex-col sm:flex-row items-center justify-between gap-3">
-                        <div>
-                            <span class="text-xs font-bold text-amber-400 uppercase tracking-wider block">Special Combo Offer</span>
-                            <p class="text-xs text-gray-300">Apply coupon code <code class="text-amber-400 font-mono font-black">FIRST100</code> at checkout to get <strong class="text-white">₹100 OFF</strong> (Pay only <strong class="text-amber-400 vault-combo-offer-price">₹299</strong>)!</p>
-                        </div>
-                        <button onclick="openCashfreeModal('combo-creator-deal', 'FIRST100')" class="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-xs rounded-lg transition-all whitespace-nowrap cursor-pointer flex items-center gap-1 shadow-sm">
-                            <span>Claim for <span class="vault-combo-offer-price">₹299</span> &rarr;</span>
                         </button>
                     </div>
                 </div>
@@ -2100,26 +2082,6 @@
                             <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
                         </button>
                     </div>
-                </div>
-            </div>
-
-            <!-- Launch Coupon Discount Banner -->
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-                <div class="p-4 rounded-2xl bg-gradient-to-r from-amber-500/20 via-yellow-500/10 to-brand/20 border-2 border-amber-400/40 flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div class="flex items-center gap-3 text-center sm:text-left">
-                        <div class="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-amber-400 flex-shrink-0">
-                            <i data-lucide="tag" class="w-5 h-5"></i>
-                        </div>
-                        <div>
-                            <span class="text-xs font-mono font-bold text-amber-400 uppercase tracking-widest block">Launch Special Deal</span>
-                            <h4 class="text-sm sm:text-base font-heading font-black text-white">Use Coupon Code <code class="bg-black/60 px-2 py-0.5 rounded text-amber-400 font-mono font-black border border-amber-400/30">FIRST100</code> on checkout for ₹100 OFF!</h4>
-                            <p class="text-xs text-gray-300">Get the full AE Workflow Pro Plugin for just <strong class="text-amber-400 creator-deal-offer-price">₹199</strong> (Regular <span class="creator-deal-base-price">₹299</span>).</p>
-                        </div>
-                    </div>
-                    <button type="button" onclick="copyCouponCode()" class="px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-xs rounded-xl transition-all flex items-center gap-2 cursor-pointer shadow-md flex-shrink-0">
-                        <i data-lucide="copy" class="w-4 h-4"></i>
-                        <span>Copy Code FIRST100</span>
-                    </button>
                 </div>
             </div>
 
@@ -2281,11 +2243,6 @@
 
                     <!-- Final Checkout Box -->
                     <div class="max-w-3xl mx-auto studio-card p-8 sm:p-12 text-center border-2 border-amber-400/60 shadow-brand-sm">
-                        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/10 border border-amber-400/30 text-amber-400 text-xs sm:text-sm font-semibold mb-6">
-                            <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
-                            <span>LIMITED SPOT DEAL • APPLY COUPON FIRST100 AT CHECKOUT</span>
-                        </div>
-
                         <h3 class="font-heading font-black text-2xl sm:text-4xl text-white mb-2">
                             Unlock The Studio Creator Deal
                         </h3>
@@ -2296,13 +2253,12 @@
                         <div class="flex items-baseline justify-center gap-3 mb-8">
                             <span class="text-gray-500 line-through text-xl creator-deal-original-price">₹499</span>
                             <span class="font-heading font-black text-5xl text-amber-400 creator-deal-base-price">₹299</span>
-                            <span class="text-xs text-emerald-400 font-bold bg-emerald-950 px-2 py-1 rounded border border-emerald-500/30"><span class="creator-deal-offer-price">₹199</span> with FIRST100</span>
                         </div>
 
                         <div class="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto mb-4">
-                            <button onclick="openCashfreeModal('ae-workflow-pro', 'FIRST100')" class="w-full sm:w-auto flex-1 inline-flex items-center justify-center px-8 py-4 bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-black font-heading font-black text-base rounded-xl shadow-lg transition-all gap-2 cursor-pointer">
+                            <button onclick="openCashfreeModal('ae-workflow-pro')" class="w-full sm:w-auto flex-1 inline-flex items-center justify-center px-8 py-4 bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-black font-heading font-black text-base rounded-xl shadow-lg transition-all gap-2 cursor-pointer">
                                 <i data-lucide="zap" class="w-5 h-5 text-black"></i>
-                                <span>Get Pro License (<span class="creator-deal-base-price">₹299</span> • Apply FIRST100 for <span class="creator-deal-offer-price">₹199</span>) &rarr;</span>
+                                <span>Get Pro License (<span class="creator-deal-base-price">₹299</span>) &rarr;</span>
                             </button>
                         </div>
                         <span class="text-[11px] text-gray-400 block">Instant automated Cashfree checkout &amp; official 2-PC commercial license.</span>
@@ -2786,7 +2742,7 @@
                         <div class="mb-5">
                             <div class="flex items-baseline gap-3">
                                 <span id="detailPriceDisplay" class="font-heading font-black text-3xl sm:text-4xl text-white">₹499.00</span>
-                                <span id="detailCouponBadge" class="text-xs text-emerald-400 font-bold bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/30">Coupon FIRST100 applicable</span>
+                                <span id="detailCouponBadge" style="display:none;" class="text-xs text-emerald-400 font-bold bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/30"></span>
                             </div>
                             <span class="text-[11px] text-gray-400 block mt-1">One-time payment &bull; Free lifetime updates &bull; Instant delivery</span>
                         </div>
@@ -3020,7 +2976,6 @@
                         <p class="text-[10px] text-gray-400 truncate">4-in-1 Suite &bull; 2-PC Lifetime License</p>
                         <div class="flex items-baseline gap-2 mt-1">
                             <span class="font-heading font-black text-sm text-white">₹499</span>
-                            <span class="text-[10px] text-emerald-400 font-semibold bg-emerald-950/80 px-1.5 py-0.2 rounded border border-emerald-500/30">FIRST100 applicable</span>
                         </div>
                     </div>
                     <button onclick="removeFromWishlist('ae-workflow-pro')" class="p-2 text-gray-500 hover:text-red-400 transition-colors cursor-pointer" title="Remove Item" aria-label="Remove item from wishlist">
@@ -3148,12 +3103,12 @@
                             </div>
                             <div class="min-w-0">
                                 <div class="text-xs font-bold text-white truncate">AE Workflow Pro (<span class="creator-deal-base-price">₹299</span>)</div>
-                                <div class="text-[10px] text-amber-400">Use FIRST100 for ₹100 OFF (Final: <span class="creator-deal-offer-price">₹199</span>)</div>
+                                <div class="text-[10px] text-gray-400">2-PC Lifetime Commercial License</div>
                             </div>
                         </div>
                         <div class="flex items-center gap-2 flex-shrink-0">
-                            <button onclick="openCashfreeModal('ae-workflow-pro', 'FIRST100')" class="px-4 py-2 bg-gradient-to-r from-amber-400 to-yellow-400 text-black font-extrabold text-xs rounded-xl shadow-md flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
-                                <span>Get Pro (<span class="creator-deal-offer-price">₹199</span> w/ code)</span>
+                            <button onclick="openCashfreeModal('ae-workflow-pro')" class="px-4 py-2 bg-gradient-to-r from-amber-400 to-yellow-400 text-black font-extrabold text-xs rounded-xl shadow-md flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                                <span>Get Pro (<span class="creator-deal-base-price">₹299</span>)</span>
                             </button>
                         </div>
                     `;
@@ -3165,12 +3120,12 @@
                             </div>
                             <div class="min-w-0">
                                 <div class="text-xs font-bold text-white truncate">AE Workflow Pro + 50GB Vault (<span class="vault-combo-price">₹399</span>)</div>
-                                <div class="text-[10px] text-gray-400">Full AE Suite + 50GB Assets (<span class="vault-combo-offer-price">₹299</span> w/ code)</div>
+                                <div class="text-[10px] text-gray-400">Full AE Suite + 50GB Creator Assets</div>
                             </div>
                         </div>
                         <div class="flex items-center gap-2 flex-shrink-0">
-                            <button onclick="openCashfreeModal('combo-creator-deal', 'FIRST100')" class="px-4 py-2 bg-gradient-to-r from-amber-400 to-yellow-400 text-black font-extrabold text-xs rounded-xl shadow-md flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
-                                <span>Get Combo (<span class="vault-combo-offer-price">₹299</span> w/ code)</span>
+                            <button onclick="openCashfreeModal('combo-creator-deal')" class="px-4 py-2 bg-gradient-to-r from-amber-400 to-yellow-400 text-black font-extrabold text-xs rounded-xl shadow-md flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                                <span>Get Combo (<span class="vault-combo-price">₹399</span>)</span>
                             </button>
                         </div>
                     `;
@@ -4532,15 +4487,7 @@
 
             var couponBadge = document.getElementById('detailCouponBadge');
             if (couponBadge) {
-                if (p.allow_coupons !== 0) {
-                    couponBadge.className = 'text-xs text-emerald-400 font-bold bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/30';
-                    couponBadge.innerText = 'Coupon FIRST100 applicable';
-                    couponBadge.style.display = 'inline-block';
-                } else {
-                    couponBadge.className = 'text-xs text-gray-400 font-medium bg-white/5 px-2 py-0.5 rounded border border-white/10';
-                    couponBadge.innerText = 'Fixed Price';
-                    couponBadge.style.display = 'inline-block';
-                }
+                couponBadge.style.display = 'none';
             }
 
             var buyBtn = document.getElementById('detailBuyBtn');
