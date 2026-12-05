@@ -97,6 +97,33 @@ export async function getTelemetrySummary(db: D1Database) {
     )
     .all<any>();
 
+  // Combine with existing active paid licenses & hardware activations so pre-v3.9.1 paid users are reflected immediately
+  let activePaidLicenses = 0;
+  let extraActivationCount = 0;
+  let extraMac = 0;
+  let extraWin = 0;
+  try {
+    const licRow = await db
+      .prepare(`SELECT COUNT(*) AS cnt FROM licenses WHERE is_active = 1`)
+      .first<any>();
+    activePaidLicenses = Number(licRow?.cnt || 0);
+
+    const actRow = await db
+      .prepare(
+        `SELECT
+          COUNT(DISTINCT la.machine_id) AS total_extra,
+          COALESCE(SUM(CASE WHEN LOWER(COALESCE(la.os, '')) LIKE '%mac%' THEN 1 ELSE 0 END), 0) AS mac_cnt,
+          COALESCE(SUM(CASE WHEN LOWER(COALESCE(la.os, '')) LIKE '%win%' THEN 1 ELSE 0 END), 0) AS win_cnt
+         FROM license_activations la
+         WHERE la.is_active = 1
+           AND la.machine_id NOT IN (SELECT machine_id FROM plugin_telemetry)`
+      )
+      .first<any>();
+    extraActivationCount = Number(actRow?.total_extra || 0);
+    extraMac = Number(actRow?.mac_cnt || 0);
+    extraWin = Number(actRow?.win_cnt || 0);
+  } catch (e) {}
+
   const recentRes = await db
     .prepare(
       `SELECT machine_id, plugin_version, os, license_status, launch_count, first_seen_at, last_seen_at
@@ -106,20 +133,27 @@ export async function getTelemetrySummary(db: D1Database) {
     )
     .all<any>();
 
+  const telPaid = Number(totals?.paid_users || 0);
+  const telTrial = Number(totals?.trial_users || 0);
+  const telExpired = Number(totals?.expired_users || 0);
+  const paidCombined = Math.max(telPaid, activePaidLicenses);
+  const telUnique = Number(totals?.total_unique || 0);
+  const totalUniqueCombined = Math.max(telUnique + extraActivationCount, paidCombined + telTrial + telExpired);
+
   return {
-    totalUniqueUsers: Number(totals?.total_unique || 0),
+    totalUniqueUsers: totalUniqueCombined,
     dailyActiveUsers: Number(totals?.active_24h || 0),
     weeklyActiveUsers: Number(totals?.active_7d || 0),
     monthlyActiveUsers: Number(totals?.active_30d || 0),
     totalLaunches: Number(totals?.total_launches || 0),
     byStatus: {
-      active: Number(totals?.paid_users || 0),
-      trial: Number(totals?.trial_users || 0),
-      expired: Number(totals?.expired_users || 0),
+      active: paidCombined,
+      trial: telTrial,
+      expired: telExpired,
     },
     byOs: {
-      mac: Number(totals?.mac_users || 0),
-      win: Number(totals?.win_users || 0),
+      mac: Number(totals?.mac_users || 0) + extraMac,
+      win: Number(totals?.win_users || 0) + extraWin,
     },
     byVersion: (versionsRes.results || []).map((r: any) => ({
       version: r.version || 'unknown',
