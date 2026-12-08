@@ -3598,7 +3598,10 @@
                 if (data && data.success && localUnsynced.length > 0 && !adminToken.startsWith('dev-')) {
                     for (const lp of localUnsynced) {
                         try {
-                            await adminFetch('/api/admin/products', { method: 'POST', body: JSON.stringify(lp) });
+                            const syncRes = await adminFetch('/api/admin/products', { method: 'POST', body: JSON.stringify(lp) });
+                            if (!syncRes || !syncRes.success) {
+                                console.warn('[Admin] Auto-sync failed:', lp.id, syncRes);
+                            }
                         } catch (syncErr) {
                             console.warn('[Admin] Auto-sync local product failed:', lp.id, syncErr);
                         }
@@ -3840,8 +3843,9 @@
         document.getElementById('product-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const mode = document.getElementById('prod-form-mode').value;
-            const id = document.getElementById('prod-id-input').value.trim();
+            const rawId = document.getElementById('prod-id-input').value.trim();
             const name = document.getElementById('prod-name-input').value.trim();
+            const id = (rawId || name).toLowerCase().replace(/[^a-z0-9_-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
             const category = document.getElementById('prod-category-input').value;
             const inrInputVal = parseFloat(document.getElementById('prod-price-inr-input').value) || 0;
             const priceInr = Math.round(inrInputVal * 100);

@@ -64,7 +64,25 @@ export async function createProduct(
     update_policy?: string;
   }
 ): Promise<ProductRecord> {
-  const cleanId = data.id.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+  const cleanId = (data.id || data.name || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+  if (!cleanId) throw new Error('Product ID is required.');
+  if (!data.name || !data.name.trim()) throw new Error('Product name is required.');
+
+  const rawPriceInr = (data.price_inr !== undefined && data.price_inr !== null)
+    ? Number(data.price_inr)
+    : ((data as any).priceInr !== undefined ? Number((data as any).priceInr) * 100 : 0);
+  const priceInr = Number.isFinite(rawPriceInr) ? Math.max(0, Math.round(rawPriceInr)) : 0;
+
+  const rawPriceUsd = (data.price_usd !== undefined && data.price_usd !== null)
+    ? Number(data.price_usd)
+    : ((data as any).priceUsd !== undefined ? Number((data as any).priceUsd) : 0);
+  const priceUsd = Number.isFinite(rawPriceUsd) ? Math.max(0, rawPriceUsd) : 0;
+
+  const toStr = (v: any): string | null => {
+    if (v === undefined || v === null || v === '') return null;
+    return typeof v === 'string' ? v : JSON.stringify(v);
+  };
+
   const now = new Date().toISOString();
 
   await db
@@ -80,20 +98,20 @@ export async function createProduct(
       cleanId,
       data.name.trim(),
       data.description || null,
-      data.price_inr,
-      data.price_usd !== undefined ? data.price_usd : 0,
+      priceInr,
+      priceUsd,
       data.r2_object_key || null,
-      data.has_license !== undefined ? data.has_license : 0,
-      data.max_devices !== undefined ? data.max_devices : 2,
+      data.has_license !== undefined ? Number(data.has_license) : 0,
+      data.max_devices !== undefined ? Number(data.max_devices) : 2,
       data.category || 'plugin',
-      data.is_free !== undefined ? data.is_free : 0,
-      data.allow_coupons !== undefined ? data.allow_coupons : 1,
+      data.is_free !== undefined ? (data.is_free ? 1 : 0) : 0,
+      data.allow_coupons !== undefined ? (data.allow_coupons ? 1 : 0) : 1,
       data.status || 'PUBLISHED',
       data.thumbnail_url || null,
-      data.screenshots || null,
+      toStr(data.screenshots),
       data.compatibility || null,
       data.installation_guide || null,
-      data.features_list || null,
+      toStr(data.features_list),
       data.update_policy || null,
       now,
       now
