@@ -128,10 +128,10 @@
                             <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
                             <span>Server-Verified Purchase Retrieval</span>
                         </div>
-                        <h1 class="font-heading font-black text-2xl sm:text-3xl text-white tracking-tight mb-2">
+                        <h1 id="claimPageTitle" class="font-heading font-black text-2xl sm:text-3xl text-white tracking-tight mb-2">
                             Claim Your 2-PC License Key
                         </h1>
-                        <p class="text-xs sm:text-sm text-gray-400 max-w-md mx-auto leading-relaxed">
+                        <p id="claimPageSubtitle" class="text-xs sm:text-sm text-gray-400 max-w-md mx-auto leading-relaxed">
                             Enter your registered purchase email and Order ID to retrieve your official commercial activation key and secure download link.
                         </p>
                     </div>
@@ -729,6 +729,17 @@
                 : !!(data.licenseKey && data.licenseKey !== 'N/A');
             const cat = (data.category || '').toLowerCase();
             const isPlugin = hasLic && (!cat || cat === 'plugin' || cat === 'bundle');
+
+            const pageTitleEl = document.getElementById('claimPageTitle');
+            const pageSubEl = document.getElementById('claimPageSubtitle');
+            if (pageTitleEl) {
+                pageTitleEl.innerText = hasLic ? 'Claim Your 2-PC License Key' : 'Your Product is Ready!';
+            }
+            if (pageSubEl) {
+                pageSubEl.innerText = hasLic
+                    ? 'Enter your registered purchase email and Order ID to retrieve your official commercial activation key and secure download link.'
+                    : 'Your purchase is confirmed. Click below to download your files anytime.';
+            }
 
             const headingEl = document.getElementById('claimSuccessHeading');
             if (headingEl) {
