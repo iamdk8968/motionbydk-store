@@ -3583,12 +3583,26 @@
 
             try {
                 const data = await adminFetch('/api/admin/products');
+                const remoteIds = new Set();
                 if (data && data.success && Array.isArray(data.products) && data.products.length > 0) {
                     data.products.forEach(p => {
                         if (p && p.id) {
+                            remoteIds.add(p.id);
                             map.set(p.id, Object.assign({}, map.get(p.id) || {}, p));
                         }
                     });
+                }
+
+                // Auto-sync any local-only custom products into Cloudflare D1
+                const localUnsynced = getLocalCustomProducts().filter(p => p && p.id && !p._deleted && !remoteIds.has(p.id));
+                if (data && data.success && localUnsynced.length > 0 && !adminToken.startsWith('dev-')) {
+                    for (const lp of localUnsynced) {
+                        try {
+                            await adminFetch('/api/admin/products', { method: 'POST', body: JSON.stringify(lp) });
+                        } catch (syncErr) {
+                            console.warn('[Admin] Auto-sync local product failed:', lp.id, syncErr);
+                        }
+                    }
                 }
             } catch (err) {
                 console.warn('[Admin] Remote products fetch fallback:', err);
@@ -3901,26 +3915,31 @@
             if (badge) badge.textContent = productsCache.length;
             populateReleaseProductSelect(id);
 
-            // 4. Background Cloudflare D1 Remote Sync
+            // 4. Cloudflare D1 Remote Sync (awaited with real error feedback)
             const endpoint = mode === 'create' ? '/api/admin/products' : `/api/admin/products/${id}`;
             const method = mode === 'create' ? 'POST' : 'PUT';
-            adminFetch(endpoint, {
-                method,
-                body: JSON.stringify(payload)
-            }).then(data => {
-                if (data && data.success) {
-                    console.log('[Admin] Cloudflare D1 remote synced for:', id);
+            try {
+                const data = await adminFetch(endpoint, {
+                    method,
+                    body: JSON.stringify(payload)
+                });
+                if (!data || !data.success) {
+                    showToast((data && (data.message || data.error)) || 'Failed to save product to Cloudflare D1.', 'error');
+                    return;
                 }
-            }).catch(err => {
-                console.warn('[Admin] Cloudflare D1 offline/deferred (locally saved):', err);
-            });
+                console.log('[Admin] Cloudflare D1 remote synced for:', id);
+            } catch (err) {
+                console.error('[Admin] Cloudflare D1 sync error:', err);
+                showToast(err.message || 'Failed to save product to Cloudflare D1.', 'error');
+                return;
+            }
 
             // 5. Broadcast to any open storefront tabs
             try {
                 window.dispatchEvent(new Event('storage'));
             } catch(e) {}
 
-            showToast(mode === 'create' ? `Product "${name}" added to catalog!` : `Product "${name}" updated!`, 'success');
+            showToast(mode === 'create' ? `Product "${name}" added & synced to store!` : `Product "${name}" updated & synced!`, 'success');
             closeModal('modal-product-form');
         });
 
@@ -4623,9 +4642,9 @@
             e.preventDefault();
             const code = document.getElementById('coupon-code-input').value.trim().toUpperCase();
             const discountType = document.getElementById('coupon-type-input').value;
-            const discountInr = discountType === 'FIXED' ? Math.round(parseFloat(document.getElementById('coupon-inr-input').value) * 100) : 0;
-            const discountUsd = discountType === 'FIXED' ? parseFloat(document.getElementById('coupon-usd-input').value) : 0;
-            const discountPct = discountType === 'PERCENTAGE' ? parseFloat(document.getElementById('coupon-pct-input').value) : 0;
+            const discountInr = discountType === 'FIXED' ? (Math.round(parseFloat(document.getElementById('coupon-inr-input').value) * 100) || 0) : 0;
+            const discountUsd = discountType === 'FIXED' ? (parseFloat(document.getElementById('coupon-usd-input').value) || 0) : 0;
+            const discountPct = discountType === 'PERCENTAGE' ? (parseFloat(document.getElementById('coupon-pct-input').value) || 0) : 0;
             const maxUses = parseInt(document.getElementById('coupon-max-uses-input').value, 10) || 500;
             const perCustomerLimit = parseInt(document.getElementById('coupon-per-cust-input').value, 10) || 1;
             const expiry = document.getElementById('coupon-expiry-input').value || null;
@@ -4653,7 +4672,7 @@
                     closeModal('modal-coupon-form');
                     fetchCoupons();
                 } else {
-                    showToast(data.error || 'Failed to create coupon.', 'error');
+                    showToast(data.message || data.error || 'Failed to create coupon.', 'error');
                 }
             } catch (err) {
                 showToast(err.message, 'error');

@@ -1275,8 +1275,12 @@ export default {
           if (!auth.valid || !auth.user) return jsonResponse({ success: false, error: auth.error || 'Unauthorized' }, 401, corsHeaders);
           let body: any = {};
           try { body = await request.json(); } catch {}
-          const product = await createProduct(env.DB, body);
-          return jsonResponse({ success: true, product }, 201, corsHeaders);
+          try {
+            const product = await createProduct(env.DB, body);
+            return jsonResponse({ success: true, product }, 201, corsHeaders);
+          } catch (err: any) {
+            return jsonResponse({ success: false, error: err.message || 'Failed to create product.', message: err.message || 'Failed to create product.' }, 400, corsHeaders);
+          }
         }
 
         if (pathname.startsWith('/api/admin/products/') && request.method === 'PUT') {
@@ -1285,8 +1289,20 @@ export default {
           const prodId = pathname.replace('/api/admin/products/', '').trim();
           let body: any = {};
           try { body = await request.json(); } catch {}
-          const product = await updateProduct(env.DB, prodId, body);
-          return jsonResponse({ success: true, product }, 200, corsHeaders);
+          try {
+            const product = await updateProduct(env.DB, prodId, body);
+            return jsonResponse({ success: true, product }, 200, corsHeaders);
+          } catch (err: any) {
+            if (err && String(err.message).includes('Product not found')) {
+              try {
+                const created = await createProduct(env.DB, { ...body, id: body.id || prodId });
+                return jsonResponse({ success: true, product: created }, 201, corsHeaders);
+              } catch (createErr: any) {
+                return jsonResponse({ success: false, error: createErr.message || 'Failed to save product.', message: createErr.message || 'Failed to save product.' }, 400, corsHeaders);
+              }
+            }
+            return jsonResponse({ success: false, error: err.message || 'Failed to update product.', message: err.message || 'Failed to update product.' }, 400, corsHeaders);
+          }
         }
 
         if (pathname.startsWith('/api/admin/products/') && request.method === 'DELETE') {
@@ -1365,8 +1381,12 @@ export default {
           if (!auth.valid || !auth.user) return jsonResponse({ success: false, error: auth.error || 'Unauthorized' }, 401, corsHeaders);
           let body: any = {};
           try { body = await request.json(); } catch {}
-          const coupon = await createCoupon(env.DB, body);
-          return jsonResponse({ success: true, coupon }, 201, corsHeaders);
+          try {
+            const coupon = await createCoupon(env.DB, body);
+            return jsonResponse({ success: true, coupon }, 201, corsHeaders);
+          } catch (err: any) {
+            return jsonResponse({ success: false, error: err.message || 'Failed to create coupon.', message: err.message || 'Failed to create coupon.' }, 400, corsHeaders);
+          }
         }
 
         if (pathname.startsWith('/api/admin/coupons/') && request.method === 'PUT') {
@@ -1375,8 +1395,12 @@ export default {
           const code = pathname.replace('/api/admin/coupons/', '').trim();
           let body: any = {};
           try { body = await request.json(); } catch {}
-          const coupon = await updateCoupon(env.DB, code, body);
-          return jsonResponse({ success: true, coupon }, 200, corsHeaders);
+          try {
+            const coupon = await updateCoupon(env.DB, code, body);
+            return jsonResponse({ success: true, coupon }, 200, corsHeaders);
+          } catch (err: any) {
+            return jsonResponse({ success: false, error: err.message || 'Failed to update coupon.', message: err.message || 'Failed to update coupon.' }, 400, corsHeaders);
+          }
         }
 
         if (pathname === '/api/admin/coupons/toggle' && request.method === 'POST') {

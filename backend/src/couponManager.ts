@@ -23,14 +23,29 @@ export async function createCoupon(
   const existing = await db.prepare('SELECT code FROM coupons WHERE code = ?').bind(cleanCode).first();
   if (existing) throw new Error(`Coupon '${cleanCode}' already exists.`);
 
+  const toNum = (v: any, fallback = 0): number => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : fallback;
+  };
+
   const discountType = (data.discount_type || data.discountType || 'FIXED').toUpperCase();
-  const discountInr = Number(data.discount_inr ?? data.discount_amount_inr ?? data.discountInr ?? 0);
-  const discountUsd = Number(data.discount_usd ?? data.discountUsd ?? 0);
-  const discountPercentage = Number(data.discount_percentage ?? data.discountPct ?? data.discountPercentage ?? 0);
-  const applicableProductId = data.applicable_product_id ?? data.applicableProductId ?? null;
-  const maxUses = data.max_uses !== undefined ? Number(data.max_uses) : data.maxUses !== undefined ? Number(data.maxUses) : 1000;
-  const perCustomerLimit = data.per_customer_limit !== undefined ? Number(data.per_customer_limit) : data.perCustomerLimit !== undefined ? Number(data.perCustomerLimit) : 1;
-  const expiresAt = data.expires_at || data.expiresAt || null;
+  const discountInr = toNum(data.discount_inr ?? data.discount_amount_inr ?? data.discountInr, 0);
+  const discountUsd = toNum(data.discount_usd ?? data.discountUsd, 0);
+  const discountPercentage = toNum(data.discount_percentage ?? data.discountPct ?? data.discountPercentage, 0);
+  const rawProdId = data.applicable_product_id ?? data.applicableProductId ?? null;
+  const applicableProductId = (rawProdId !== null && rawProdId !== undefined && String(rawProdId).trim() !== '')
+    ? String(rawProdId).trim()
+    : null;
+  const maxUses = Math.max(1, toNum(data.max_uses ?? data.maxUses, 1000));
+  const perCustomerLimit = Math.max(1, toNum(data.per_customer_limit ?? data.perCustomerLimit, 1));
+  const expiresAt = (data.expires_at && String(data.expires_at).trim()) ? String(data.expires_at).trim() : (data.expiresAt && String(data.expiresAt).trim() ? String(data.expiresAt).trim() : null);
+
+  if (applicableProductId) {
+    const prodExists = await db.prepare('SELECT id FROM products WHERE id = ?').bind(applicableProductId).first();
+    if (!prodExists) {
+      throw new Error(`Product '${applicableProductId}' does not exist in database yet. Please save/sync the product first or choose All Products.`);
+    }
+  }
 
   await db
     .prepare(
