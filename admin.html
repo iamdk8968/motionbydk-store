@@ -3960,13 +3960,17 @@
             renderProductsTable(productsCache);
             const badge = document.getElementById('badge-total-products');
             if (badge) badge.textContent = productsCache.length;
-            populateReleaseProductSelect(id);
+            populateReleaseProductSelect();
 
             // 3. Remote call
             try {
-                await adminFetch(`/api/admin/products/${encodeURIComponent(productId)}?action=delete`, { method: 'DELETE' });
+                const delRes = await adminFetch(`/api/admin/products/${encodeURIComponent(productId)}?action=delete`, { method: 'DELETE' });
+                if (delRes && delRes.success) {
+                    showToast(`Product "${productId}" deleted!`, 'success');
+                }
             } catch (err) {
                 console.warn('[Admin] Remote delete deferred:', err);
+                showToast('Deleted locally (server sync failed).', 'error');
             }
 
             // 4. Broadcast to any open storefront tabs immediately
