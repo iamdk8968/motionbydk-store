@@ -1849,7 +1849,9 @@
                         <span class="text-[10px] text-gray-400 font-mono">Delivered on purchase</span>
                     </div>
                     <div class="flex items-center gap-2">
+                        <input type="hidden" id="prod-r2-key-input" value="">
                         <input type="text" id="prod-file-url-input" placeholder="assets/MotionByDk_AE_Workflow_Pro_v3.9.0.zip or Google Drive Link"
+                            oninput="document.getElementById('prod-r2-key-input').value = '';"
                             class="flex-1 px-3 py-2 bg-dark-base border border-dark-border rounded-lg text-white font-mono text-[11px] focus:border-brand">
                         <label class="px-3 py-2 rounded-lg bg-dark-card border border-white/20 text-gray-300 hover:text-white font-semibold cursor-pointer hover:bg-white/10 transition-colors whitespace-nowrap text-xs flex items-center gap-1.5">
                             <i data-lucide="upload" class="w-3.5 h-3.5"></i>
@@ -3513,14 +3515,41 @@
             }
         }
 
-        function handleProductFileSelect(input) {
+        async function handleProductFileSelect(input) {
             if (!input.files || input.files.length === 0) return;
             const file = input.files[0];
             const btnText = document.getElementById('upload-package-btn-text');
-            if (btnText) btnText.textContent = file.name;
-            const targetUrl = 'assets/' + file.name;
-            document.getElementById('prod-file-url-input').value = targetUrl;
-            showToast(`Package file "${file.name}" linked.`, 'info');
+            if (btnText) btnText.textContent = 'Uploading...';
+
+            const rawId = document.getElementById('prod-id-input')?.value.trim() || document.getElementById('prod-name-input')?.value.trim() || 'product';
+            const cleanProdId = rawId.toLowerCase().replace(/[^a-z0-9_-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') || 'uploads';
+
+            const fd = new FormData();
+            fd.append('file', file);
+            fd.append('folder', `products/${cleanProdId}`);
+
+            try {
+                const res = await adminFetch('/api/admin/upload', {
+                    method: 'POST',
+                    isFormData: true,
+                    body: fd
+                });
+                if (res && res.success && res.objectKey) {
+                    const r2Input = document.getElementById('prod-r2-key-input');
+                    if (r2Input) r2Input.value = res.objectKey;
+                    document.getElementById('prod-file-url-input').value = res.objectKey;
+                    if (btnText) btnText.textContent = file.name;
+                    showToast(`Uploaded "${file.name}" to R2! Click Save Product to apply.`, 'success');
+                } else {
+                    if (btnText) btnText.textContent = 'Select File';
+                    showToast((res && (res.message || res.error)) || 'File upload failed.', 'error');
+                }
+            } catch (err) {
+                if (btnText) btnText.textContent = 'Select File';
+                showToast(err.message || 'File upload failed.', 'error');
+            } finally {
+                input.value = '';
+            }
         }
 
         function setProductFilePreset(url) {
@@ -3745,6 +3774,10 @@
             if (freeTrialEl) freeTrialEl.checked = true;
             document.getElementById('prod-trial-url-input').value = 'assets/MotionByDk_AE_Workflow_Pro_v3.9.0.zip';
             document.getElementById('prod-file-url-input').value = 'assets/MotionByDk_AE_Workflow_Pro_v3.9.0.zip';
+            const r2Input = document.getElementById('prod-r2-key-input');
+            if (r2Input) r2Input.value = '';
+            const btnText = document.getElementById('upload-package-btn-text');
+            if (btnText) btnText.textContent = 'Select File';
 
             document.getElementById('prod-desc-input').value = '';
             document.getElementById('prod-compat-input').value = 'After Effects CC 2018 - 2026, Win/Mac';
@@ -3838,8 +3871,12 @@
             const trialUrl = p.trial_url || p.trialPkg || 'assets/MotionByDk_AE_Workflow_Pro_v3.9.0.zip';
             document.getElementById('prod-trial-url-input').value = trialUrl;
 
-            const fileUrl = p.file_url || p.download_url || p.downloadPkg || 'assets/MotionByDk_AE_Workflow_Pro_v3.9.0.zip';
+            const fileUrl = p.r2_object_key || p.file_url || p.download_url || p.downloadPkg || 'assets/MotionByDk_AE_Workflow_Pro_v3.9.0.zip';
             document.getElementById('prod-file-url-input').value = fileUrl;
+            const r2Input = document.getElementById('prod-r2-key-input');
+            if (r2Input) r2Input.value = p.r2_object_key || '';
+            const btnText = document.getElementById('upload-package-btn-text');
+            if (btnText) btnText.textContent = 'Select File';
 
             document.getElementById('prod-desc-input').value = p.description || '';
             document.getElementById('prod-compat-input').value = p.compatibility || '';
@@ -3912,6 +3949,7 @@
             const freeTrialEnabled = document.getElementById('prod-free-trial-enabled-input')?.checked ? 1 : 0;
             const trialUrl = document.getElementById('prod-trial-url-input')?.value.trim() || '';
             const fileUrl = document.getElementById('prod-file-url-input')?.value.trim() || '';
+            const r2ObjectKey = document.getElementById('prod-r2-key-input')?.value.trim() || (fileUrl.startsWith('products/') ? fileUrl : '');
             const description = document.getElementById('prod-desc-input').value.trim();
             const compatibility = document.getElementById('prod-compat-input').value.trim();
             const thumbnailUrl = document.getElementById('prod-thumb-url-input').value.trim() || 'assets/plugin_hero_ui.jpg';
@@ -3938,6 +3976,7 @@
                 hasTrial: freeTrialEnabled === 1,
                 trial_url: trialUrl,
                 trialPkg: trialUrl,
+                r2_object_key: r2ObjectKey || null,
                 file_url: fileUrl,
                 downloadPkg: fileUrl,
                 description,

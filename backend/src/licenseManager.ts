@@ -321,6 +321,37 @@ export async function deactivateDevice(
   };
 }
 
+export async function resolveProductDownloadUrl(
+  db: D1Database,
+  host: string,
+  orderId: string,
+  productId: string,
+  r2ObjectKey: string | null | undefined,
+  fileUrl: string | null | undefined
+): Promise<string> {
+  let deliverKey = r2ObjectKey || null;
+  try {
+    const rel = await db
+      .prepare('SELECT r2_object_key FROM plugin_releases WHERE product_id = ? AND is_published = 1 ORDER BY is_latest DESC, release_date DESC LIMIT 1')
+      .bind(productId)
+      .first<{ r2_object_key: string }>();
+    if (rel && rel.r2_object_key) deliverKey = rel.r2_object_key;
+  } catch (e) {}
+
+  if (deliverKey) {
+    const tok = await createDownloadTokenForOrder(db, orderId, deliverKey);
+    return `https://${host}/api/download/${tok.token}`;
+  }
+
+  const rawFileUrl = (fileUrl || '').trim();
+  if (rawFileUrl) {
+    if (/^https?:\/\//i.test(rawFileUrl)) return rawFileUrl;
+    return `https://www.motionbydk.in/${rawFileUrl.replace(/^\/+/, '')}`;
+  }
+
+  return 'https://www.motionbydk.in/updates.html';
+}
+
 export async function claimLicenseByOrder(
   db: D1Database,
   host: string,
@@ -358,7 +389,7 @@ export async function claimLicenseByOrder(
       `SELECT 
         o.id as order_uuid, o.order_id, o.status as order_status, o.customer_id, o.product_id,
         c.email as customer_email, c.full_name as customer_name,
-        p.name as product_name, p.r2_object_key, p.has_license, p.max_devices
+        p.name as product_name, p.r2_object_key, p.file_url, p.category, p.has_license, p.max_devices
        FROM orders o
        JOIN customers c ON o.customer_id = c.id
        JOIN products p ON o.product_id = p.id
@@ -375,6 +406,8 @@ export async function claimLicenseByOrder(
       customer_name: string;
       product_name: string;
       r2_object_key: string | null;
+      file_url: string | null;
+      category: string | null;
       has_license: number;
       max_devices: number;
     }>();
@@ -410,27 +443,23 @@ export async function claimLicenseByOrder(
     licenseKey = lic.license_key;
   }
 
-  // Retrieve or create download token (always prioritize latest active release package)
-  let downloadUrl = `https://${host}/updates.html`;
-  let deliverKey = record.r2_object_key;
-  try {
-    const rel = await db
-      .prepare('SELECT r2_object_key FROM plugin_releases WHERE product_id = ? AND is_published = 1 ORDER BY is_latest DESC, release_date DESC LIMIT 1')
-      .bind(record.product_id)
-      .first<{ r2_object_key: string }>();
-    if (rel && rel.r2_object_key) deliverKey = rel.r2_object_key;
-  } catch (e) {}
-
-  if (deliverKey) {
-    const tok = await createDownloadTokenForOrder(db, record.order_id, deliverKey);
-    downloadUrl = `https://${host}/api/download/${tok.token}`;
-  }
+  const downloadUrl = await resolveProductDownloadUrl(
+    db,
+    host,
+    record.order_id,
+    record.product_id,
+    record.r2_object_key,
+    record.file_url
+  );
 
   return {
     success: true,
     code: 'CLAIMED',
-    message: 'Order verified successfully. License key issued.',
+    message: record.has_license ? 'Order verified successfully. License key issued.' : 'Order verified successfully. Your download is ready.',
     orderId: record.order_id,
+    productId: record.product_id,
+    category: record.category || 'plugin',
+    hasLicense: !!record.has_license,
     licenseKey,
     productName: record.product_name,
     customerName: record.customer_name,
@@ -755,7 +784,7 @@ export async function confirmClaimVerification(
       `SELECT 
         o.id as order_uuid, o.order_id, o.status as order_status, o.customer_id, o.product_id,
         c.email as customer_email, c.full_name as customer_name,
-        p.name as product_name, p.r2_object_key, p.has_license, p.max_devices
+        p.name as product_name, p.r2_object_key, p.file_url, p.category, p.has_license, p.max_devices
        FROM orders o
        JOIN customers c ON o.customer_id = c.id
        JOIN products p ON o.product_id = p.id
@@ -772,6 +801,8 @@ export async function confirmClaimVerification(
       customer_name: string;
       product_name: string;
       r2_object_key: string | null;
+      file_url: string | null;
+      category: string | null;
       has_license: number;
       max_devices: number;
     }>();
@@ -791,21 +822,14 @@ export async function confirmClaimVerification(
     licenseKey = lic.license_key;
   }
 
-  // Retrieve or create download token (always prioritize latest active release package)
-  let downloadUrl = `https://${host}/updates.html`;
-  let deliverKey = record.r2_object_key;
-  try {
-    const rel = await db
-      .prepare('SELECT r2_object_key FROM plugin_releases WHERE product_id = ? AND is_published = 1 ORDER BY is_latest DESC, release_date DESC LIMIT 1')
-      .bind(record.product_id)
-      .first<{ r2_object_key: string }>();
-    if (rel && rel.r2_object_key) deliverKey = rel.r2_object_key;
-  } catch (e) {}
-
-  if (deliverKey) {
-    const tok = await createDownloadTokenForOrder(db, record.order_id, deliverKey);
-    downloadUrl = `https://${host}/api/download/${tok.token}`;
-  }
+  const downloadUrl = await resolveProductDownloadUrl(
+    db,
+    host,
+    record.order_id,
+    record.product_id,
+    record.r2_object_key,
+    record.file_url
+  );
 
   // Dispatch Confirmation Email (Non-blocking)
   if (licenseKey !== 'N/A') {
@@ -826,8 +850,11 @@ export async function confirmClaimVerification(
   return {
     success: true,
     code: 'CLAIMED',
-    message: 'Order verified successfully. License key issued.',
+    message: record.has_license ? 'Order verified successfully. License key issued.' : 'Order verified successfully. Your download is ready.',
     orderId: record.order_id,
+    productId: record.product_id,
+    category: record.category || 'plugin',
+    hasLicense: !!record.has_license,
     licenseKey,
     productName: record.product_name,
     customerName: record.customer_name,

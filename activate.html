@@ -218,15 +218,15 @@
                         <div class="p-4 rounded-xl bg-emerald-950/60 border border-emerald-500/50 text-center space-y-1">
                             <div class="inline-flex items-center gap-1.5 text-emerald-400 font-bold text-sm">
                                 <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                                <span>Order Verified &amp; Key Issued!</span>
+                                <span id="claimSuccessHeading">Order Verified &amp; Key Issued!</span>
                             </div>
                             <p class="text-xs text-gray-300">
                                 Issued to <strong id="displayCustomerName" class="text-white">Customer</strong> for <span id="displayProductName" class="text-brand">AE Workflow Pro</span>.
                             </p>
                         </div>
 
-                        <!-- Key Box -->
-                        <div class="p-4 rounded-2xl bg-[#090b10] border border-brand/40 text-center space-y-2">
+                        <!-- Key Box (Shown only for licensed products) -->
+                        <div id="claimKeyBoxContainer" class="p-4 rounded-2xl bg-[#090b10] border border-brand/40 text-center space-y-2">
                             <span class="text-[10px] uppercase font-mono font-bold text-gray-400 block tracking-widest">Official 2-PC Commercial Key</span>
                             <div class="flex items-center justify-between gap-3 bg-dark-base p-3 rounded-xl border border-white/10">
                                 <code id="displayGeneratedKey" class="font-mono text-base sm:text-xl font-black text-brand tracking-wider select-all">MDK-PRO-2026-ACTIVE</code>
@@ -240,8 +240,8 @@
                             </span>
                         </div>
 
-                        <!-- 30-Second Activation Guide -->
-                        <div class="p-4 rounded-xl bg-dark-base border border-white/10 text-xs text-gray-300 space-y-2 text-left">
+                        <!-- 30-Second Activation Guide (Shown only for AE Plugin products) -->
+                        <div id="claimAeInstructionsBox" class="p-4 rounded-xl bg-dark-base border border-white/10 text-xs text-gray-300 space-y-2 text-left">
                             <div class="font-bold text-white flex items-center gap-1.5 mb-1">
                                 <i data-lucide="help-circle" class="w-4 h-4 text-brand"></i>
                                 <span>How to activate in After Effects (30 seconds):</span>
@@ -545,31 +545,18 @@
                 const data = await res.json();
 
                 if (res.ok && data.success) {
-                    // Success! Display verified key and download link
+                    // Success! Display verified key (if licensed) and download link
+                    document.getElementById('claimKeyForm').classList.add('hidden');
                     document.getElementById('claimOtpForm').classList.add('hidden');
-                    const successBox = document.getElementById('claimSuccessBox');
-                    successBox.classList.remove('hidden');
-
-                    document.getElementById('displayGeneratedKey').innerText = data.licenseKey;
-                    document.getElementById('displayCustomerName').innerText = data.customerName || 'Customer';
-                    document.getElementById('displayProductName').innerText = data.productName || 'AE Workflow Pro';
-
-                    const dlBtn = document.getElementById('claimDownloadBtn');
-                    const backupDlBtn = document.getElementById('claimDownloadBackupBtn');
-                    const isCombo = (data.productId === 'combo-creator-deal') || (data.productName && data.productName.toLowerCase().includes('50gb'));
-                    const fallbackPath = isCombo ? 'assets/Ae_Plugin+50GB_Vault.zip' : 'assets/MotionByDk_AE_Workflow_Pro_v3.9.0.zip';
-
-                    if (dlBtn) {
-                        dlBtn.href = data.downloadUrl || fallbackPath;
-                    }
-                    if (backupDlBtn) {
-                        backupDlBtn.href = fallbackPath;
-                    }
+                    renderClaimedOrderResult(data, true);
 
                     // Save verified receipt to localStorage
                     try {
                         localStorage.setItem('motionbydk_claimed_key', JSON.stringify({
                             orderId: orderId,
+                            productId: data.productId,
+                            category: data.category,
+                            hasLicense: data.hasLicense,
                             key: data.licenseKey,
                             customerName: data.customerName,
                             productName: data.productName,
@@ -733,8 +720,64 @@
             document.body.removeChild(ta);
         }
 
+        function renderClaimedOrderResult(data, autoDownload) {
+            const successBox = document.getElementById('claimSuccessBox');
+            if (successBox) successBox.classList.remove('hidden');
+
+            const hasLic = (data.hasLicense !== undefined)
+                ? !!data.hasLicense
+                : !!(data.licenseKey && data.licenseKey !== 'N/A');
+            const cat = (data.category || '').toLowerCase();
+            const isPlugin = hasLic && (!cat || cat === 'plugin' || cat === 'bundle');
+
+            const headingEl = document.getElementById('claimSuccessHeading');
+            if (headingEl) {
+                headingEl.innerText = hasLic ? 'Order Verified & Key Issued!' : 'Order Verified! Your Download is Ready';
+            }
+
+            const keyBox = document.getElementById('claimKeyBoxContainer');
+            if (keyBox) keyBox.classList.toggle('hidden', !hasLic);
+
+            const aeGuide = document.getElementById('claimAeInstructionsBox');
+            if (aeGuide) aeGuide.classList.toggle('hidden', !isPlugin);
+
+            document.getElementById('displayGeneratedKey').innerText = data.licenseKey || 'N/A';
+            document.getElementById('displayCustomerName').innerText = data.customerName || 'Customer';
+            document.getElementById('displayProductName').innerText = data.productName || 'MotionByDk Product';
+
+            const dlBtn = document.getElementById('claimDownloadBtn');
+            const dlLabel = document.getElementById('claimDownloadLabel');
+            const backupDlBtn = document.getElementById('claimDownloadBackupBtn');
+            const isCombo = (data.productId === 'combo-creator-deal') || (data.productName && data.productName.toLowerCase().includes('50gb'));
+            const isAePlugin = (data.productId === 'ae-workflow-pro') || isCombo;
+            const fallbackPath = isCombo ? 'assets/Ae_Plugin+50GB_Vault.zip' : 'assets/MotionByDk_AE_Workflow_Pro_v3.9.0.zip';
+            const finalDlUrl = data.downloadUrl || (isAePlugin ? fallbackPath : '#');
+
+            if (dlBtn) {
+                dlBtn.href = finalDlUrl;
+                if (dlLabel) dlLabel.innerText = hasLic ? 'Download Package' : 'Download File / PDF';
+            }
+            if (backupDlBtn) {
+                backupDlBtn.classList.toggle('hidden', !isAePlugin);
+                if (isAePlugin) backupDlBtn.href = fallbackPath;
+            }
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+
+            if (autoDownload && finalDlUrl && finalDlUrl !== '#') {
+                setTimeout(() => {
+                    const a = document.createElement('a');
+                    a.href = finalDlUrl;
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                }, 400);
+            }
+        }
+
         // Auto-fill from URL params (Order ID only, NEVER email) or previous storage
-        window.addEventListener('DOMContentLoaded', () => {
+        window.addEventListener('DOMContentLoaded', async () => {
             const urlParams = new URLSearchParams(window.location.search);
             const paramOrderId = urlParams.get('order_id') || urlParams.get('orderId');
             const paramKey = urlParams.get('key');
@@ -760,27 +803,44 @@
                 return;
             }
 
+            // If redirected right after payment (?order_id=...), check order status immediately
+            if (paramOrderId) {
+                try {
+                    const stRes = await fetch(`${API_BASE}/api/checkout/status/${encodeURIComponent(paramOrderId)}`);
+                    const stData = await stRes.json();
+                    if (stRes.ok && stData.success && stData.status === 'PAID' && !stData.hasLicense && stData.downloadUrl) {
+                        document.getElementById('claimKeyForm').classList.add('hidden');
+                        renderClaimedOrderResult({
+                            orderId: stData.orderId,
+                            productId: stData.productId,
+                            category: stData.category,
+                            hasLicense: false,
+                            licenseKey: 'N/A',
+                            customerName: 'Valued Customer',
+                            productName: stData.productName,
+                            downloadUrl: stData.downloadUrl,
+                        }, true);
+                        return;
+                    }
+                } catch (e) {}
+                // Do not show stale previous order if user just arrived for a new order_id
+                return;
+            }
+
             // Restore from localStorage if previously claimed on this device
             try {
                 const prev = JSON.parse(localStorage.getItem('motionbydk_claimed_key') || 'null');
-                if (prev && prev.key) {
-                    document.getElementById('displayGeneratedKey').innerText = prev.key;
-                    document.getElementById('displayCustomerName').innerText = prev.customerName || 'Customer';
-                    document.getElementById('displayProductName').innerText = prev.productName || 'AE Workflow Pro';
-                    const isCombo = (prev.productId === 'combo-creator-deal') || (prev.productName && prev.productName.toLowerCase().includes('50gb'));
-                    const fallbackPath = isCombo ? 'assets/Ae_Plugin+50GB_Vault.zip' : 'assets/MotionByDk_AE_Workflow_Pro_v3.9.0.zip';
-
-                    const dlBtn = document.getElementById('claimDownloadBtn');
-                    const backupDlBtn = document.getElementById('claimDownloadBackupBtn');
-                    if (dlBtn) {
-                        dlBtn.href = prev.downloadUrl || fallbackPath;
-                    }
-                    if (backupDlBtn) {
-                        backupDlBtn.href = fallbackPath;
-                    }
+                if (prev && (prev.key || prev.downloadUrl)) {
                     document.getElementById('claimKeyForm').classList.add('hidden');
-                    document.getElementById('claimSuccessBox').classList.remove('hidden');
-                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                    renderClaimedOrderResult({
+                        productId: prev.productId,
+                        category: prev.category,
+                        hasLicense: prev.hasLicense,
+                        licenseKey: prev.key,
+                        customerName: prev.customerName,
+                        productName: prev.productName,
+                        downloadUrl: prev.downloadUrl,
+                    }, false);
                 }
             } catch(e) {}
         });

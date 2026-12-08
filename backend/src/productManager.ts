@@ -50,6 +50,7 @@ export async function createProduct(
     price_inr: number;
     price_usd?: number;
     r2_object_key?: string;
+    file_url?: string;
     has_license?: number;
     max_devices?: number;
     category?: string;
@@ -88,11 +89,11 @@ export async function createProduct(
   await db
     .prepare(
       `INSERT INTO products (
-        id, name, description, price_inr, price_usd, r2_object_key,
+        id, name, description, price_inr, price_usd, r2_object_key, file_url,
         has_license, max_devices, is_active, category, is_free, allow_coupons, status,
         thumbnail_url, screenshots, compatibility, installation_guide,
         features_list, update_policy, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       cleanId,
@@ -101,6 +102,7 @@ export async function createProduct(
       priceInr,
       priceUsd,
       data.r2_object_key || null,
+      toStr(data.file_url ?? (data as any).downloadPkg),
       data.has_license !== undefined ? Number(data.has_license) : 0,
       data.max_devices !== undefined ? Number(data.max_devices) : 2,
       data.category || 'plugin',
@@ -141,6 +143,7 @@ export async function updateProduct(
         price_inr = COALESCE(?, price_inr),
         price_usd = COALESCE(?, price_usd),
         r2_object_key = COALESCE(?, r2_object_key),
+        file_url = COALESCE(?, file_url),
         has_license = COALESCE(?, has_license),
         max_devices = COALESCE(?, max_devices),
         is_active = COALESCE(?, is_active),
@@ -163,6 +166,7 @@ export async function updateProduct(
       data.price_inr !== undefined ? data.price_inr : null,
       data.price_usd !== undefined ? data.price_usd : null,
       data.r2_object_key !== undefined ? data.r2_object_key : null,
+      (data as any).file_url !== undefined ? (data as any).file_url : ((data as any).downloadPkg !== undefined ? (data as any).downloadPkg : null),
       data.has_license !== undefined ? data.has_license : null,
       data.max_devices !== undefined ? data.max_devices : null,
       data.is_active !== undefined ? data.is_active : null,

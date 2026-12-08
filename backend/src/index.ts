@@ -30,6 +30,7 @@ import {
   claimLicenseByOrder,
   requestClaimVerification,
   confirmClaimVerification,
+  resolveProductDownloadUrl,
 } from './licenseManager';
 import { hashString } from './license';
 import {
@@ -548,9 +549,23 @@ export default {
           }
         }
 
-        // For privacy & security: Never expose license keys or download tokens
-        // based solely on an order ID. Authenticated claim verification is required.
+        // For privacy & security: Never expose license keys based solely on an order ID.
+        // However, for non-licensed digital assets/PDFs (has_license === 0) that are PAID,
+        // return the direct downloadUrl so payment confirmation can auto-download immediately.
         const product = await getProduct(env.DB, order.product_id);
+        const hasLicense = product ? !!product.has_license : false;
+        let downloadUrl: string | undefined;
+        if (order.status === 'PAID' && !hasLicense && product) {
+          const host = request.headers.get('host') || 'motionbydk-api.motionbydk-api.workers.dev';
+          downloadUrl = await resolveProductDownloadUrl(
+            env.DB,
+            host,
+            order.order_id,
+            product.id,
+            product.r2_object_key,
+            (product as any).file_url
+          );
+        }
 
         return jsonResponse(
           {
@@ -559,11 +574,13 @@ export default {
             orderId: order.order_id,
             productId: order.product_id,
             productName: product ? product.name : 'AE Workflow Pro',
+            category: product ? ((product as any).category || 'plugin') : 'plugin',
             amountInr: Number((order.final_amount_inr / 100).toFixed(2)),
             currency: order.currency,
             paidAt: order.paid_at,
-            hasLicense: product ? !!product.has_license : false,
-            requiresClaimVerification: order.status === 'PAID',
+            hasLicense,
+            downloadUrl,
+            requiresClaimVerification: order.status === 'PAID' && hasLicense,
           },
           200,
           corsHeaders
