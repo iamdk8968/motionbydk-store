@@ -86,11 +86,24 @@ export async function updateCoupon(
   const discountUsd = data.discount_usd !== undefined ? Number(data.discount_usd) : data.discountUsd !== undefined ? Number(data.discountUsd) : null;
   const discountType = data.discount_type !== undefined ? String(data.discount_type).toUpperCase() : data.discountType !== undefined ? String(data.discountType).toUpperCase() : null;
   const discountPercentage = data.discount_percentage !== undefined ? Number(data.discount_percentage) : data.discountPct !== undefined ? Number(data.discountPct) : data.discountPercentage !== undefined ? Number(data.discountPercentage) : null;
-  const applicableProductId = data.applicable_product_id !== undefined ? data.applicable_product_id : data.applicableProductId !== undefined ? data.applicableProductId : null;
+  const rawProdId = ('applicable_product_id' in data) ? data.applicable_product_id : (('applicableProductId' in data) ? data.applicableProductId : undefined);
+  const hasProdId = rawProdId !== undefined;
+  const applicableProductId = hasProdId
+    ? ((rawProdId !== null && String(rawProdId).trim() !== '') ? String(rawProdId).trim() : null)
+    : existing.applicable_product_id;
+
+  if (applicableProductId) {
+    const prodExists = await db.prepare('SELECT id FROM products WHERE id = ?').bind(applicableProductId).first();
+    if (!prodExists) {
+      throw new Error(`Product '${applicableProductId}' does not exist in database.`);
+    }
+  }
+
   const maxUses = data.max_uses !== undefined ? Number(data.max_uses) : data.maxUses !== undefined ? Number(data.maxUses) : null;
   const perCustomerLimit = data.per_customer_limit !== undefined ? Number(data.per_customer_limit) : data.perCustomerLimit !== undefined ? Number(data.perCustomerLimit) : null;
   const isActive = data.is_active !== undefined ? (data.is_active ? 1 : 0) : data.isActive !== undefined ? (data.isActive ? 1 : 0) : null;
-  const expiresAt = data.expires_at !== undefined ? data.expires_at : data.expiresAt !== undefined ? data.expiresAt : null;
+  const rawExp = ('expires_at' in data) ? data.expires_at : (('expiresAt' in data) ? data.expiresAt : undefined);
+  const expiresAt = rawExp !== undefined ? (rawExp && String(rawExp).trim() ? String(rawExp).trim() : null) : existing.expires_at;
 
   await db
     .prepare(
@@ -99,11 +112,11 @@ export async function updateCoupon(
         discount_usd = COALESCE(?, discount_usd),
         discount_type = COALESCE(?, discount_type),
         discount_percentage = COALESCE(?, discount_percentage),
-        applicable_product_id = COALESCE(?, applicable_product_id),
+        applicable_product_id = ?,
         max_uses = COALESCE(?, max_uses),
         per_customer_limit = COALESCE(?, per_customer_limit),
         is_active = COALESCE(?, is_active),
-        expires_at = COALESCE(?, expires_at)
+        expires_at = ?
       WHERE code = ?`
     )
     .bind(
@@ -134,6 +147,19 @@ export async function toggleCouponActive(
   const result = await db
     .prepare('UPDATE coupons SET is_active = ? WHERE code = ?')
     .bind(isActive ? 1 : 0, cleanCode)
+    .run();
+
+  return (result.meta.changes || 0) > 0;
+}
+
+export async function deleteCoupon(
+  db: D1Database,
+  code: string
+): Promise<boolean> {
+  const cleanCode = code.trim().toUpperCase();
+  const result = await db
+    .prepare('DELETE FROM coupons WHERE code = ?')
+    .bind(cleanCode)
     .run();
 
   return (result.meta.changes || 0) > 0;

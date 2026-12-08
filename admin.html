@@ -1790,14 +1790,15 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                        <label class="block font-semibold text-gray-300 mb-1">Category:</label>
+                        <label class="block font-semibold text-gray-300 mb-1">Category (Website Section):</label>
                         <select id="prod-category-input" class="w-full px-3 py-2 bg-dark-base border border-dark-border rounded-lg text-white focus:border-brand">
-                            <option value="plugin">plugin (AE Extension / Tool)</option>
-                            <option value="preset">preset (Presets &amp; Templates)</option>
-                            <option value="vault">vault (Creator Assets &amp; SFX)</option>
-                            <option value="bundle">bundle (Combo Deal / Creator Pack)</option>
-                            <option value="free">free (Free Tools &amp; Starters)</option>
+                            <option value="plugin">AE Plugin (Shows in: AE Plugin)</option>
+                            <option value="vault">Creator Assets / SFX (Shows in: Creator Assets)</option>
+                            <option value="preset">Presets &amp; Templates (Shows in: Creator Assets)</option>
+                            <option value="bundle">Creator Deal / Combo (Shows in: Creator Deal)</option>
+                            <option value="free">Free Tools &amp; Starters (Shows in: Free Tools)</option>
                         </select>
+                        <span id="prod-category-hint" class="text-[10px] text-sky-400 mt-1 block">Website Tab: AE Plugin</span>
                     </div>
                     <div>
                         <label class="block font-semibold text-gray-300 mb-1">Price INR (₹):</label>
@@ -1820,12 +1821,16 @@
                             <option value="ARCHIVED">ARCHIVED</option>
                         </select>
                     </div>
-                    <div>
+                    <div id="prod-max-devices-wrap">
                         <label class="block font-semibold text-gray-300 mb-1">Max Workstation Devices:</label>
-                        <input type="number" id="prod-max-devices-input" required min="1" max="10" value="2"
+                        <input type="number" id="prod-max-devices-input" min="0" max="10" value="2"
                             class="w-full px-3 py-2 bg-dark-base border border-dark-border rounded-lg text-white focus:border-brand">
                     </div>
-                    <div class="flex items-center gap-4 pt-5">
+                    <div class="flex flex-wrap items-center gap-3 pt-4">
+                        <label class="flex items-center gap-2 text-gray-300 cursor-pointer" title="Enable if this product generates a hardware-locked license key (AE Workflow / Bundles)">
+                            <input type="checkbox" id="prod-has-license-input" checked class="w-4 h-4 accent-sky-400 rounded">
+                            <span class="text-sky-300 font-semibold">Requires License Key</span>
+                        </label>
                         <label class="flex items-center gap-2 text-gray-300 cursor-pointer">
                             <input type="checkbox" id="prod-is-free-input" class="w-4 h-4 accent-brand rounded">
                             <span>Free / Open Access</span>
@@ -2077,7 +2082,7 @@
                         <i data-lucide="ticket" class="w-4 h-4"></i>
                     </div>
                     <div>
-                        <h3 class="font-heading font-extrabold text-base text-white">Create New Coupon</h3>
+                        <h3 id="modal-coupon-title" class="font-heading font-extrabold text-base text-white">Create New Coupon</h3>
                         <span class="text-[11px] text-gray-400">Multi-currency fixed or percentage discount</span>
                     </div>
                 </div>
@@ -2087,6 +2092,7 @@
             </div>
 
             <form id="coupon-form" class="space-y-4 text-xs">
+                <input type="hidden" id="coupon-form-mode" value="create">
                 <div>
                     <label class="block font-semibold text-gray-300 mb-1">Coupon Code (e.g. FLASH30):</label>
                     <input type="text" id="coupon-code-input" required placeholder="LAUNCH20"
@@ -3746,7 +3752,35 @@
             updateThumbPreview('assets/plugin_hero_ui.jpg');
             renderMediaLibraryGrid();
             document.getElementById('prod-features-input').value = '';
+            syncProductCategoryControls('plugin', true);
             openModal('modal-product-form');
+        }
+
+        function syncProductCategoryControls(category, isCreateOrCatChange) {
+            const hintEl = document.getElementById('prod-category-hint');
+            const tabMap = {
+                plugin: 'Website Tab: AE Plugin (License Key + Free Trial)',
+                vault: 'Website Tab: Creator Assets (Direct Download, No License Key)',
+                preset: 'Website Tab: Creator Assets (Direct Download, No License Key)',
+                bundle: 'Website Tab: Creator Deal (Combo Pack)',
+                free: 'Website Tab: Free Tools (₹0 Free Download)'
+            };
+            if (hintEl) hintEl.textContent = tabMap[category] || 'Website Tab: AE Plugin';
+
+            const needsLicenseByDefault = (category === 'plugin' || category === 'bundle');
+            const licCb = document.getElementById('prod-has-license-input');
+            const trialCb = document.getElementById('prod-free-trial-enabled-input');
+            if (isCreateOrCatChange) {
+                if (licCb) licCb.checked = needsLicenseByDefault;
+                if (trialCb) trialCb.checked = needsLicenseByDefault;
+            }
+            const showDevices = licCb ? licCb.checked : needsLicenseByDefault;
+            const devicesWrap = document.getElementById('prod-max-devices-wrap');
+            if (devicesWrap) devicesWrap.classList.toggle('hidden', !showDevices);
+            const devicesInput = document.getElementById('prod-max-devices-input');
+            if (devicesInput && showDevices && (!devicesInput.value || Number(devicesInput.value) < 1)) {
+                devicesInput.value = '2';
+            }
         }
 
         function editProduct(productId) {
@@ -3773,11 +3807,21 @@
             const rawUsd = (p.price_usd !== undefined && p.price_usd !== null) ? p.price_usd : (p.priceUsd !== undefined ? p.priceUsd : 15);
             document.getElementById('prod-price-usd-input').value = Number(rawUsd).toFixed(0);
 
-            document.getElementById('prod-max-devices-input').value = p.max_devices || p.maxDevices || 2;
+            document.getElementById('prod-max-devices-input').value = p.max_devices !== undefined ? p.max_devices : (p.maxDevices !== undefined ? p.maxDevices : 2);
             document.getElementById('prod-status-input').value = p.status || 'PUBLISHED';
 
             const isFree = !!(p.is_free === 1 || p.isFree === true || p.category === 'free' || rawInr === 0);
             document.getElementById('prod-is-free-input').checked = isFree;
+
+            const licCb = document.getElementById('prod-has-license-input');
+            if (licCb) {
+                const cat = p.category || 'plugin';
+                const hasLic = (p.has_license !== undefined && p.has_license !== null)
+                    ? (Number(p.has_license) === 1)
+                    : (cat === 'plugin' || cat === 'bundle');
+                licCb.checked = !isFree && hasLic;
+            }
+            syncProductCategoryControls(p.category || 'plugin', false);
 
             const allowCouponsEl = document.getElementById('prod-allow-coupons-input');
             if (allowCouponsEl) {
@@ -3829,15 +3873,25 @@
             }
         });
 
+        document.getElementById('prod-has-license-input')?.addEventListener('change', () => {
+            const cat = document.getElementById('prod-category-input')?.value || 'plugin';
+            syncProductCategoryControls(cat, false);
+        });
+
         document.getElementById('prod-category-input')?.addEventListener('change', (e) => {
-            if (e.target.value === 'free') {
+            const cat = e.target.value;
+            if (cat === 'free') {
                 const freeCb = document.getElementById('prod-is-free-input');
                 if (freeCb) freeCb.checked = true;
                 document.getElementById('prod-price-inr-input').value = '0';
                 document.getElementById('prod-price-usd-input').value = '0';
                 const allowCouponsEl = document.getElementById('prod-allow-coupons-input');
                 if (allowCouponsEl) allowCouponsEl.checked = false;
+            } else {
+                const freeCb = document.getElementById('prod-is-free-input');
+                if (freeCb) freeCb.checked = false;
             }
+            syncProductCategoryControls(cat, true);
         });
 
         document.getElementById('product-form').addEventListener('submit', async (e) => {
@@ -3850,9 +3904,10 @@
             const inrInputVal = parseFloat(document.getElementById('prod-price-inr-input').value) || 0;
             const priceInr = Math.round(inrInputVal * 100);
             const priceUsd = parseFloat(document.getElementById('prod-price-usd-input').value) || 0;
-            const maxDevices = parseInt(document.getElementById('prod-max-devices-input').value, 10) || 2;
-            const status = document.getElementById('prod-status-input').value;
             const isFree = (document.getElementById('prod-is-free-input').checked || category === 'free' || inrInputVal === 0) ? 1 : 0;
+            const hasLicense = (!isFree && document.getElementById('prod-has-license-input')?.checked) ? 1 : 0;
+            const maxDevices = hasLicense ? (parseInt(document.getElementById('prod-max-devices-input').value, 10) || 2) : 0;
+            const status = document.getElementById('prod-status-input').value;
             const allowCoupons = (isFree === 1) ? 0 : (document.getElementById('prod-allow-coupons-input')?.checked ? 1 : 0);
             const freeTrialEnabled = document.getElementById('prod-free-trial-enabled-input')?.checked ? 1 : 0;
             const trialUrl = document.getElementById('prod-trial-url-input')?.value.trim() || '';
@@ -3871,6 +3926,7 @@
                 price_usd: priceUsd,
                 priceInr: inrInputVal,
                 priceUsd: priceUsd,
+                has_license: hasLicense,
                 max_devices: maxDevices,
                 maxDevices: maxDevices,
                 status,
@@ -4610,9 +4666,17 @@
                     <td class="py-3 px-4 font-mono text-gray-400">${c.per_customer_limit || 1}x</td>
                     <td class="py-3 px-4">${statusBadge}</td>
                     <td class="py-3 px-4 text-right">
-                        <button onclick="toggleCouponActive('${escapeHtml(c.code)}', ${c.is_active})" class="px-2.5 py-1 rounded text-[11px] font-semibold ${isActive ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'}">
-                            ${isActive ? 'Disable' : 'Enable'}
-                        </button>
+                        <div class="flex items-center justify-end gap-1.5">
+                            <button onclick="editCoupon('${escapeHtml(c.code)}')" class="px-2 py-1 rounded text-[11px] font-semibold bg-dark-card border border-white/10 hover:border-brand/40 text-gray-300 hover:text-brand">
+                                Edit
+                            </button>
+                            <button onclick="toggleCouponActive('${escapeHtml(c.code)}', ${c.is_active})" class="px-2 py-1 rounded text-[11px] font-semibold ${isActive ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'}">
+                                ${isActive ? 'Disable' : 'Enable'}
+                            </button>
+                            <button onclick="deleteCouponPrompt('${escapeHtml(c.code)}')" class="px-2 py-1 rounded text-[11px] font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500/20">
+                                Delete
+                            </button>
+                        </div>
                     </td>
                 `;
                 tbody.appendChild(tr);
@@ -4620,7 +4684,20 @@
             lucide.createIcons();
         }
 
+        function populateCouponProductSelect(selectedId = '') {
+            const prodSel = document.getElementById('coupon-product-select');
+            if (!prodSel) return;
+            const activeProducts = productsCache.filter(p => p && !p._deleted && p.status !== 'ARCHIVED' && p.is_active !== 0);
+            prodSel.innerHTML = '<option value="">All Products (Store-wide / Coupon Eligible)</option>' +
+                activeProducts.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${escapeHtml(p.id)})</option>`).join('');
+            prodSel.value = selectedId || '';
+        }
+
         function openCreateCouponModal() {
+            document.getElementById('modal-coupon-title').textContent = 'Create New Coupon';
+            document.getElementById('coupon-form-mode').value = 'create';
+            document.getElementById('save-coupon-btn').textContent = 'Create Coupon';
+            document.getElementById('coupon-code-input').disabled = false;
             document.getElementById('coupon-code-input').value = '';
             document.getElementById('coupon-type-input').value = 'FIXED';
             document.getElementById('coupon-inr-input').value = '100';
@@ -4629,15 +4706,48 @@
             document.getElementById('coupon-max-uses-input').value = '500';
             document.getElementById('coupon-per-cust-input').value = '1';
             document.getElementById('coupon-expiry-input').value = '';
-            const prodSel = document.getElementById('coupon-product-select');
-            if (prodSel) {
-                prodSel.innerHTML = '<option value="">All Products (Store-wide / Coupon Eligible)</option>' +
-                    productsCache.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${escapeHtml(p.id)})</option>`).join('');
-                prodSel.value = '';
-            }
+            populateCouponProductSelect('');
             document.getElementById('coupon-fixed-fields').classList.remove('hidden');
             document.getElementById('coupon-percentage-fields').classList.add('hidden');
             openModal('modal-coupon-form');
+        }
+
+        function editCoupon(code) {
+            const c = couponsCache.find(x => x.code === code);
+            if (!c) return;
+            document.getElementById('modal-coupon-title').textContent = `Edit Coupon: ${c.code}`;
+            document.getElementById('coupon-form-mode').value = 'edit';
+            document.getElementById('save-coupon-btn').textContent = 'Save Coupon';
+            document.getElementById('coupon-code-input').disabled = true;
+            document.getElementById('coupon-code-input').value = c.code;
+            const dType = (c.discount_type || 'FIXED').toUpperCase();
+            document.getElementById('coupon-type-input').value = dType;
+            document.getElementById('coupon-inr-input').value = c.discount_inr ? (c.discount_inr / 100) : 0;
+            document.getElementById('coupon-usd-input').value = c.discount_usd !== undefined ? c.discount_usd : 0;
+            document.getElementById('coupon-pct-input').value = c.discount_percentage !== undefined ? c.discount_percentage : 20;
+            document.getElementById('coupon-max-uses-input').value = c.max_uses || 500;
+            document.getElementById('coupon-per-cust-input').value = c.per_customer_limit || 1;
+            document.getElementById('coupon-expiry-input').value = c.expires_at ? String(c.expires_at).slice(0, 10) : '';
+            populateCouponProductSelect(c.applicable_product_id || '');
+            const isPct = dType === 'PERCENTAGE';
+            document.getElementById('coupon-fixed-fields').classList.toggle('hidden', isPct);
+            document.getElementById('coupon-percentage-fields').classList.toggle('hidden', !isPct);
+            openModal('modal-coupon-form');
+        }
+
+        async function deleteCouponPrompt(code) {
+            if (!confirm(`Delete coupon "${code}" permanently?`)) return;
+            try {
+                const data = await adminFetch(`/api/admin/coupons/${encodeURIComponent(code)}`, { method: 'DELETE' });
+                if (data && data.success) {
+                    showToast(`Coupon "${code}" deleted!`, 'success');
+                    fetchCoupons();
+                } else {
+                    showToast((data && (data.message || data.error)) || 'Failed to delete coupon.', 'error');
+                }
+            } catch (err) {
+                showToast(err.message || 'Failed to delete coupon.', 'error');
+            }
         }
 
         document.getElementById('coupon-type-input').addEventListener('change', (e) => {
@@ -4648,6 +4758,7 @@
 
         document.getElementById('coupon-form').addEventListener('submit', async (e) => {
             e.preventDefault();
+            const mode = document.getElementById('coupon-form-mode')?.value || 'create';
             const code = document.getElementById('coupon-code-input').value.trim().toUpperCase();
             const discountType = document.getElementById('coupon-type-input').value;
             const discountInr = discountType === 'FIXED' ? (Math.round(parseFloat(document.getElementById('coupon-inr-input').value) * 100) || 0) : 0;
@@ -4671,16 +4782,18 @@
             };
 
             try {
-                const data = await adminFetch('/api/admin/coupons', {
-                    method: 'POST',
+                const endpoint = mode === 'edit' ? `/api/admin/coupons/${encodeURIComponent(code)}` : '/api/admin/coupons';
+                const method = mode === 'edit' ? 'PUT' : 'POST';
+                const data = await adminFetch(endpoint, {
+                    method,
                     body: JSON.stringify(payload)
                 });
                 if (data.success) {
-                    showToast(`Coupon ${code} created successfully!`, 'success');
+                    showToast(mode === 'edit' ? `Coupon ${code} updated successfully!` : `Coupon ${code} created successfully!`, 'success');
                     closeModal('modal-coupon-form');
                     fetchCoupons();
                 } else {
-                    showToast(data.message || data.error || 'Failed to create coupon.', 'error');
+                    showToast(data.message || data.error || 'Failed to save coupon.', 'error');
                 }
             } catch (err) {
                 showToast(err.message, 'error');

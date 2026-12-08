@@ -84,6 +84,7 @@ import {
   createCoupon,
   updateCoupon,
   toggleCouponActive,
+  deleteCoupon,
   getCouponUsageReport,
 } from './couponManager';
 import {
@@ -1401,6 +1402,14 @@ export default {
           } catch (err: any) {
             return jsonResponse({ success: false, error: err.message || 'Failed to update coupon.', message: err.message || 'Failed to update coupon.' }, 400, corsHeaders);
           }
+        }
+
+        if (pathname.startsWith('/api/admin/coupons/') && request.method === 'DELETE') {
+          const auth = await authenticateAdmin(request, env);
+          if (!auth.valid || !auth.user) return jsonResponse({ success: false, error: auth.error || 'Unauthorized' }, 401, corsHeaders);
+          const code = decodeURIComponent(pathname.replace('/api/admin/coupons/', '').trim());
+          const deleted = await deleteCoupon(env.DB, code);
+          return jsonResponse({ success: deleted }, deleted ? 200 : 404, corsHeaders);
         }
 
         if (pathname === '/api/admin/coupons/toggle' && request.method === 'POST') {
