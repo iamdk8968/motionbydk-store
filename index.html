@@ -2692,7 +2692,7 @@
                                 Ae
                             </div>
                             <div>
-                                <div class="text-[11px] text-gray-400">Prizrak_KD / MotionByDk</div>
+                                <div class="text-[11px] text-gray-400">MotionByDk Official Store</div>
                                 <div class="text-xs font-bold text-brand">Dhananjay Kumar</div>
                             </div>
                             <span class="ml-auto text-[10px] font-mono font-bold text-white bg-purple-600/80 px-2 py-0.5 rounded uppercase">NEW</span>
@@ -2706,8 +2706,8 @@
                             MotionByDk AE Workflow Pro is the fastest way to build 3D Carousels, spring physics mouse dock, and kinetic bezier curves in After Effects.
                         </p>
 
-                        <!-- License Type Selector Form -->
-                        <div class="p-4 rounded-2xl bg-[#121524] border border-white/10 space-y-3 mb-4">
+                        <!-- License Type Selector Form (Shown only for licensed products) -->
+                        <div id="detailLicenseSelectorBox" class="p-4 rounded-2xl bg-[#121524] border border-white/10 space-y-3 mb-4">
                             <label for="detailLicenseSelect" class="text-[11px] font-bold text-gray-300 block">
                                 License Type <span class="text-brand">*</span>
                             </label>
@@ -4587,9 +4587,20 @@
             var priceDisp = document.getElementById('detailPriceDisplay');
             var buyBtnText = document.getElementById('detailBuyBtnText');
 
-            var p = window.currentDetailProduct;
-            var isLicensed = p && (p.category === 'plugin' || p.has_license === 1 || p.max_devices > 0);
+            var isLicensed = p && (
+                (p.has_license !== undefined && p.has_license !== null)
+                    ? Number(p.has_license) === 1
+                    : (p.category === 'plugin' || p.category === 'bundle')
+            );
             var isFree = p && (p.is_free === 1 || p.category === 'free' || total === 0);
+
+            var licBox = document.getElementById('detailLicenseSelectorBox');
+            if (licBox) {
+                licBox.style.display = (isLicensed && !isFree) ? 'block' : 'none';
+            }
+            if (!isLicensed && sel) {
+                sel.value = 'single';
+            }
 
             var actionLabel = '';
             if (isFree) {
