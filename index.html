@@ -4968,39 +4968,8 @@
         }
 
         function openFreeTrialModal(productId) {
-            var modal = document.getElementById('freeTrialModal');
-            if (!modal) return;
-
-            var p = null;
-            if (productId && window.mdkProductsCatalog) {
-                p = window.mdkProductsCatalog.find(function(x) { return x.id === productId; });
-            }
-            if (!p && productId) {
-                try {
-                    var custom = JSON.parse(localStorage.getItem('mdk_custom_products') || '[]');
-                    p = custom.find(function(x) { return x.id === productId; });
-                } catch(e) {}
-            }
-
-            window.currentTrialProduct = p;
-
-            if (p) {
-                var titleEl = modal.querySelector('h3');
-                if (titleEl) titleEl.innerText = 'Try ' + p.name + ' Free';
-                var descEl = modal.querySelector('p.text-xs');
-                if (descEl) descEl.innerHTML = 'Experience the complete power of <strong class="text-white">' + p.name + '</strong> on Windows &amp; Mac. The 7-day trial activates automatically with zero setup friction!';
-            }
-
-            var form = document.getElementById('freeTrialForm');
-            var success = document.getElementById('freeTrialSuccess');
-            if (form) form.classList.remove('hidden');
-            if (success) success.classList.add('hidden');
-
-            modal.classList.remove('opacity-0', 'pointer-events-none');
-            var box = modal.querySelector('.modal-box');
-            if (box) { box.classList.remove('scale-95'); box.classList.add('scale-100'); }
-            document.body.classList.add('overflow-hidden');
-            if (typeof lucide !== 'undefined') lucide.createIcons();
+            var target = productId || window.currentDetailProductId || 'ae-workflow-pro';
+            window.location.href = 'free-trial.html?product=' + encodeURIComponent(target);
         }
 
         function closeFreeTrialModal() {

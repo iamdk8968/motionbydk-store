@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Free Trial Download — MotionByDk AE Workflow Pro</title>
     <meta name="description" content="Download your 7-Day Free Trial of MotionByDk AE Workflow Pro Extension for Adobe After Effects (Windows & macOS).">
-    <link rel="icon" type="image/png" href="assets/logo.png">
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -60,11 +60,13 @@
     <!-- Top Navigation -->
     <header class="border-b border-white/10 bg-[#080a0f]/85 backdrop-blur-md sticky top-0 z-40">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-            <a href="index.html" class="flex items-center gap-2.5 group">
-                <img src="assets/logo.png" alt="MotionByDk" class="w-8 h-8 rounded-lg object-cover border border-white/15">
+            <a href="index.html" class="flex items-center gap-3 group">
+                <div class="w-10 h-10 rounded-xl bg-[#111521] border border-brand/40 p-2 group-hover:border-brand transition-all flex items-center justify-center">
+                    <img src="assets/icon.svg" alt="MotionByDk Icon" class="w-full h-full object-contain filter drop-shadow-[0_0_6px_rgba(255,122,0,0.6)]">
+                </div>
                 <div>
-                    <span class="font-heading font-black text-base tracking-tight text-white group-hover:text-brand transition-colors">MOTIONBYDK</span>
-                    <span class="block text-[10px] font-mono text-gray-400 uppercase tracking-widest">Official Store</span>
+                    <span class="font-heading font-black text-lg tracking-tight text-white group-hover:text-brand transition-colors">MOTION<span class="text-brand">BY DK</span></span>
+                    <span class="block text-[9px] font-mono text-gray-400 uppercase tracking-widest">Official Studio &amp; Tools Store</span>
                 </div>
             </a>
             <div class="flex items-center gap-2.5">
@@ -204,11 +206,14 @@
 
         window.addEventListener('DOMContentLoaded', async function() {
             if (typeof lucide !== 'undefined') lucide.createIcons();
+            var urlParams = new URLSearchParams(window.location.search);
+            var targetId = urlParams.get('product') || 'ae-workflow-pro';
             try {
                 var res = await fetch(API_BASE + '/api/products');
                 var data = await res.json();
                 if (data && data.success && Array.isArray(data.products)) {
-                    var pro = data.products.find(function(p) { return p && p.id === 'ae-workflow-pro'; });
+                    var pro = data.products.find(function(p) { return p && p.id === targetId; })
+                           || data.products.find(function(p) { return p && p.id === 'ae-workflow-pro'; });
                     if (pro && (pro.trial_url || pro.file_url)) {
                         applyTrialUrl(pro.trial_url || pro.file_url);
                     }
