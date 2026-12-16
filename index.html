@@ -2854,7 +2854,7 @@
                 </div>
                 <button type="submit" id="freeTrialSubmitBtn" class="w-full py-3.5 px-6 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-heading font-black text-sm transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-emerald-500/20">
                     <span class="text-base">☁</span>
-                    <span>Download Free Trial (v3.9.0 ZIP)</span>
+                    <span>Download Free Trial (ZIP)</span>
                 </button>
             </form>
 
@@ -2868,9 +2868,9 @@
                     Your verified AE Workflow Pro ZIP is downloading. If it didn't start automatically, click the direct button below:
                 </div>
 
-                <a href="assets/MotionByDk_AE_Workflow_Pro_v3.9.0.zip" download="MotionByDk_AE_Workflow_Pro_v3.9.0.zip" class="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs transition-all flex items-center justify-center gap-2 shadow-md cursor-pointer">
+                <a id="freeTrialDirectDownloadBtn" href="assets/MotionByDk_AE_Workflow_v3.9.1.zip" download="MotionByDk_AE_Workflow_v3.9.1.zip" class="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs transition-all flex items-center justify-center gap-2 shadow-md cursor-pointer">
                     <i data-lucide="download" class="w-4 h-4 text-black"></i>
-                    <span>Direct Download: MotionByDk_AE_Workflow_Pro_v3.9.0.zip</span>
+                    <span id="freeTrialDirectDownloadLabel">Direct Download: MotionByDk_AE_Workflow_v3.9.1.zip</span>
                 </a>
 
                 <!-- 3-Step Setup Instructions -->
@@ -5020,7 +5020,18 @@
             if (success) success.classList.remove('hidden');
 
             var p = window.currentTrialProduct;
-            var trialFile = (p && (p.trial_url || p.file_url)) ? (p.trial_url || p.file_url) : 'assets/MotionByDk_AE_Workflow_Pro_v3.9.0.zip';
+            var trialFile = (p && (p.trial_url || p.file_url)) ? (p.trial_url || p.file_url) : 'assets/MotionByDk_AE_Workflow_v3.9.1.zip';
+            var fileName = trialFile.split('/').pop() || 'MotionByDk_Free_Trial.zip';
+
+            var directBtn = document.getElementById('freeTrialDirectDownloadBtn');
+            var directLbl = document.getElementById('freeTrialDirectDownloadLabel');
+            if (directBtn) {
+                directBtn.href = trialFile;
+                directBtn.setAttribute('download', fileName);
+            }
+            if (directLbl) {
+                directLbl.innerText = 'Direct Download: ' + fileName;
+            }
 
             if (trialFile.startsWith('http://') || trialFile.startsWith('https://')) {
                 window.open(trialFile, '_blank');
