@@ -1,16 +1,9 @@
 {
   "latestVersion": "3.9.1",
-  "releaseDate": "2026-12-07",
+  "releaseDate": "2026-12-16",
   "title": "MotionByDk AE Workflow Pro v3.9.1 Suite Released!",
-  "message": "What's New in v3.9.1:",
+  "message": "MotionByDk AE Workflow Pro v3.9.1 Suite Released!",
   "downloadUrl": "https://www.motionbydk.in/updates.html?v=3.9.1",
   "minAEVersion": "15.0",
-  "changelog": [
-    "What's New in v3.9.1:",
-    "DK Pixel Reveal Native Engine: Added native C++ SmartFX plugin for Mac & Windows with 11 visual reveal styles (Pixel Scan, Cyber Glitch, Particle Assemble & more), Text Line-by-Line & Logo modes, Auto/Manual Trim Paths, 1-click MediaCore installer, and built-in trial/license protection.",
-    "Deep Glow Native Engine: Integrated native Deep Glow plugin with 1-click installer and instant layer apply.",
-    "Shape Tools Pro Upgrade: Added Quick Shape creator, Solid/Gradient fill mode switcher, Linear & Radial Gradient editor (Angle/Spread), and Custom Gradient Presets.",
-    "3D Carousel Auto-Rotate Axis: Added dedicated X / Y / Z axis selector for 3D Carousel auto-rotation.",
-    "Organized MotionByDk Sub-Tabs: Added clean sub-tabs for Release Info, Native Plugins, and Diagnostics."
-  ]
+  "changelog": []
 }
