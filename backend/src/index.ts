@@ -248,6 +248,45 @@ export default {
       }
 
       // =======================================================================
+      // 1b. PUBLIC FREE TRIAL DOWNLOAD STREAM (GET /api/trial/download)
+      // =======================================================================
+      if (pathname === '/api/trial/download' && request.method === 'GET') {
+        const productId = url.searchParams.get('product') || 'ae-workflow-pro';
+        let r2Key: string | null = null;
+
+        try {
+          const rel = await env.DB
+            .prepare('SELECT r2_object_key FROM plugin_releases WHERE product_id = ? AND is_published = 1 ORDER BY is_latest DESC, release_date DESC LIMIT 1')
+            .bind(productId)
+            .first<{ r2_object_key: string }>();
+          if (rel && rel.r2_object_key) r2Key = rel.r2_object_key;
+        } catch {}
+
+        if (!r2Key) {
+          const prod = await getProduct(env.DB, productId);
+          if (prod && prod.r2_object_key) r2Key = prod.r2_object_key;
+        }
+
+        if (!r2Key) {
+          return Response.redirect('https://www.motionbydk.in/assets/MotionByDk_AE_Workflow_v3.9.1.zip', 302);
+        }
+
+        const obj = await env.PRODUCTS_BUCKET.get(r2Key);
+        if (!obj) {
+          return Response.redirect('https://www.motionbydk.in/assets/MotionByDk_AE_Workflow_v3.9.1.zip', 302);
+        }
+
+        const rawName = r2Key.split('/').pop() || 'MotionByDk_AE_Workflow.zip';
+        const cleanName = rawName.replace(/^\d+_/, '');
+        const headers = new Headers(corsHeaders);
+        headers.set('Content-Type', obj.httpMetadata?.contentType || 'application/zip');
+        headers.set('Content-Disposition', `attachment; filename="${cleanName}"`);
+        if (obj.size) headers.set('Content-Length', String(obj.size));
+
+        return new Response(obj.body, { status: 200, headers });
+      }
+
+      // =======================================================================
       // 2. CHECKOUT: CREATE ORDER (POST /api/checkout/create-order)
       // =======================================================================
       if (pathname === '/api/checkout/create-order' && request.method === 'POST') {

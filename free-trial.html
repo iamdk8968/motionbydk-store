@@ -149,7 +149,7 @@
                 </div>
                 <div class="flex items-start gap-2.5">
                     <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-[10px] font-bold flex-shrink-0">2</span>
-                    <span>Run <code class="text-amber-300 font-mono">install_windows.bat</code> (Windows) or <code class="text-amber-300 font-mono">install_mac.sh</code> (Mac).</span>
+                    <span>Run <code class="text-amber-300 font-mono">install_windows.bat</code> (Windows) or <code class="text-amber-300 font-mono">bash install_mac.sh</code> (Mac). <span class="block text-[10px] text-gray-400 mt-0.5">Mac "operation not permitted"? Run: <code class="text-gray-200 font-mono">xattr -cr . && bash install_mac.sh</code></span></span>
                 </div>
                 <div class="flex items-start gap-2.5">
                     <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-[10px] font-bold flex-shrink-0">3</span>
@@ -180,14 +180,19 @@
         var API_BASE = 'https://motionbydk-api.motionbydk-api.workers.dev';
         var DEFAULT_TRIAL_URL = 'assets/MotionByDk_AE_Workflow_v3.9.1.zip';
 
-        function applyTrialUrl(url) {
-            var finalUrl = (url && String(url).trim()) ? String(url).trim() : DEFAULT_TRIAL_URL;
-            var fileName = finalUrl.split('/').pop() || 'MotionByDk_AE_Workflow_Free_Trial.zip';
+        function applyTrialUrl(url, productId) {
+            var raw = (url && String(url).trim()) ? String(url).trim() : DEFAULT_TRIAL_URL;
+            var fileName = (raw.split('/').pop() || 'MotionByDk_AE_Workflow_Free_Trial.zip').replace(/^\d+_/, '');
+            var isR2Key = /^(releases|products|uploads)\//i.test(raw);
+            var finalUrl = isR2Key
+                ? (API_BASE + '/api/trial/download?product=' + encodeURIComponent(productId || 'ae-workflow-pro'))
+                : raw;
+
             var btn = document.getElementById('trialDownloadBtn');
             var nameEl = document.getElementById('trialFileNameText');
             if (btn) {
                 btn.href = finalUrl;
-                if (/^https?:\/\//i.test(finalUrl)) {
+                if (/^https?:\/\//i.test(finalUrl) && !isR2Key) {
                     btn.removeAttribute('download');
                     btn.target = '_blank';
                     btn.rel = 'noopener noreferrer';
@@ -214,8 +219,8 @@
                 if (data && data.success && Array.isArray(data.products)) {
                     var pro = data.products.find(function(p) { return p && p.id === targetId; })
                            || data.products.find(function(p) { return p && p.id === 'ae-workflow-pro'; });
-                    if (pro && (pro.trial_url || pro.file_url)) {
-                        applyTrialUrl(pro.trial_url || pro.file_url);
+                    if (pro && (pro.trial_url || pro.file_url || pro.r2_object_key)) {
+                        applyTrialUrl(pro.trial_url || pro.r2_object_key || pro.file_url, pro.id);
                     }
                 }
             } catch (e) {}
