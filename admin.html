@@ -2599,9 +2599,6 @@
             const res = await fetch(url, { ...options, headers });
 
             if (res.status === 401) {
-                if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || adminToken.startsWith('dev-') || window.location.search.includes('token=')) {
-                    return { success: true, blocks: [], metrics: {}, products: [], releases: [], coupons: [] };
-                }
                 sessionStorage.removeItem('mdk_admin_token');
                 localStorage.removeItem('mdk_admin_token');
                 adminToken = '';
