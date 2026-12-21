@@ -40,10 +40,12 @@
     <link rel="preconnect" href="https://unpkg.com" crossorigin>
     <link rel="preconnect" href="https://sdk.cashfree.com" crossorigin>
 
-    <!-- Google Fonts -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap">
+    <!-- Google Fonts (Non-render-blocking preload with swap fallback) -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap"></noscript>
 
     <!-- Precompiled Production Tailwind CSS (Zero Runtime Overhead) -->
+    <link rel="preload" as="style" href="assets/tailwind-built.css">
     <link rel="stylesheet" href="assets/tailwind-built.css">
 
     <!-- Preload Critical LCP Hero Image (Next-Gen Responsive WebP) -->
@@ -740,7 +742,7 @@
                                 <picture>
                                     <source media="(max-width: 640px)" srcset="assets/plugin_hero_ui-mobile.webp" type="image/webp">
                                     <source srcset="assets/plugin_hero_ui.webp" type="image/webp">
-                                    <img src="assets/plugin_hero_ui.webp" alt="MotionByDk AE Workflow Pro UI" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500" width="1024" height="986" fetchpriority="high" loading="eager" decoding="async">
+                                    <img src="assets/plugin_hero_ui.webp" alt="MotionByDk AE Workflow Pro UI" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500" width="1024" height="986" fetchpriority="high" loading="eager" decoding="sync">
                                 </picture>
                                 <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none"></div>
                                 <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between pointer-events-none">
