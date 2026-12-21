@@ -234,8 +234,8 @@ export default {
             environment: env.ENVIRONMENT || 'development',
             timestamp: new Date().toISOString(),
             infrastructure: {
-              database: { name: 'motionbydk-db', status: d1Status },
-              storage: { bucket: 'motionbydk-products', status: r2Status },
+              database: { name: env.ENVIRONMENT === 'staging' ? 'motionbydk-db-staging' : 'motionbydk-db', status: d1Status },
+              storage: { bucket: env.ENVIRONMENT === 'staging' ? 'motionbydk-products-staging' : 'motionbydk-products', status: r2Status },
             },
             cashfree: {
               mode: (env.CASHFREE_ENV || ((env.ENVIRONMENT || '').toLowerCase() === 'production' ? 'PRODUCTION' : 'SANDBOX')).toLowerCase(),
@@ -349,38 +349,91 @@ export default {
         let appliedCouponCode: string | null = null;
 
         // Validate Coupon if provided (strictly enforce active, expiry, redemption limit, product eligibility, per-customer limit)
+        // NEVER silently ignore an invalid/expired/exhausted coupon and charge full price.
         const productAllowsCoupons = (product as any).allow_coupons !== 0;
-        if (productAllowsCoupons && couponCode && typeof couponCode === 'string' && couponCode.trim()) {
-          const coupon = await getCoupon(env.DB, couponCode.trim());
-          if (coupon && coupon.is_active === 1) {
-            const notExpired = !coupon.expires_at || new Date(coupon.expires_at).getTime() > Date.now();
-            const notExhausted = coupon.times_used < coupon.max_uses;
-            const productMatches = !coupon.applicable_product_id || coupon.applicable_product_id === productId;
-
-            let withinCustomerLimit = true;
-            if (coupon.per_customer_limit && coupon.per_customer_limit > 0) {
-              try {
-                const usedRow = await env.DB
-                  .prepare("SELECT COUNT(*) as cnt FROM orders o JOIN customers c ON o.customer_id = c.id WHERE lower(c.email) = lower(?) AND o.coupon_code = ? AND o.status = 'PAID'")
-                  .bind(customerEmail.trim(), coupon.code)
-                  .first<{ cnt: number }>();
-                if (usedRow && usedRow.cnt >= coupon.per_customer_limit) {
-                  withinCustomerLimit = false;
-                }
-              } catch {}
-            }
-
-            if (notExpired && notExhausted && productMatches && withinCustomerLimit) {
-              if (coupon.discount_type === 'PERCENTAGE' && coupon.discount_percentage) {
-                discountMinor = Math.round((baseAmountMinor * coupon.discount_percentage) / 100);
-              } else if (isUSD) {
-                discountMinor = Math.round((coupon.discount_usd || 0) * 100);
-              } else {
-                discountMinor = coupon.discount_inr;
-              }
-              appliedCouponCode = coupon.code;
-            }
+        if (couponCode && typeof couponCode === 'string' && couponCode.trim()) {
+          const trimmedCode = couponCode.trim().toUpperCase();
+          const revisedAmount = Number((baseAmountMinor / 100).toFixed(2));
+          if (!productAllowsCoupons) {
+            return jsonResponse({
+              error: 'COUPON_NOT_ALLOWED',
+              message: `Coupons cannot be applied to "${product.name}". Please confirm the updated price of ${currency === 'USD' ? '$' : '₹'}${revisedAmount} to continue.`,
+              revisedAmount,
+              currency,
+              requiresConfirmation: true,
+            }, 409, corsHeaders);
           }
+
+          const coupon = await getCoupon(env.DB, trimmedCode);
+          if (!coupon || coupon.is_active !== 1) {
+            return jsonResponse({
+              error: 'COUPON_INVALID',
+              message: `Coupon "${trimmedCode}" is invalid or disabled. Please remove it and confirm the updated price of ${currency === 'USD' ? '$' : '₹'}${revisedAmount} to continue.`,
+              revisedAmount,
+              currency,
+              requiresConfirmation: true,
+            }, 409, corsHeaders);
+          }
+
+          const notExpired = !coupon.expires_at || new Date(coupon.expires_at).getTime() > Date.now();
+          if (!notExpired) {
+            return jsonResponse({
+              error: 'COUPON_EXPIRED',
+              message: `Coupon "${trimmedCode}" has expired. Please remove it and confirm the updated price of ${currency === 'USD' ? '$' : '₹'}${revisedAmount} to continue.`,
+              revisedAmount,
+              currency,
+              requiresConfirmation: true,
+            }, 409, corsHeaders);
+          }
+
+          const notExhausted = coupon.times_used < coupon.max_uses;
+          if (!notExhausted) {
+            return jsonResponse({
+              error: 'COUPON_EXHAUSTED',
+              message: `Coupon "${trimmedCode}" has reached its redemption limit. Please remove it and confirm the updated price of ${currency === 'USD' ? '$' : '₹'}${revisedAmount} to continue.`,
+              revisedAmount,
+              currency,
+              requiresConfirmation: true,
+            }, 409, corsHeaders);
+          }
+
+          const productMatches = !coupon.applicable_product_id || coupon.applicable_product_id === productId;
+          if (!productMatches) {
+            return jsonResponse({
+              error: 'COUPON_PRODUCT_MISMATCH',
+              message: `Coupon "${trimmedCode}" is not applicable to this product. Please remove it and confirm the updated price of ${currency === 'USD' ? '$' : '₹'}${revisedAmount} to continue.`,
+              revisedAmount,
+              currency,
+              requiresConfirmation: true,
+            }, 409, corsHeaders);
+          }
+
+          if (coupon.per_customer_limit && coupon.per_customer_limit > 0) {
+            try {
+              const usedRow = await env.DB
+                .prepare("SELECT COUNT(*) as cnt FROM orders o JOIN customers c ON o.customer_id = c.id WHERE lower(c.email) = lower(?) AND o.coupon_code = ? AND o.status = 'PAID'")
+                .bind(customerEmail.trim(), coupon.code)
+                .first<{ cnt: number }>();
+              if (usedRow && usedRow.cnt >= coupon.per_customer_limit) {
+                return jsonResponse({
+                  error: 'COUPON_CUSTOMER_LIMIT',
+                  message: `You have already used coupon "${trimmedCode}" the maximum number of times. Please remove it and confirm the updated price of ${currency === 'USD' ? '$' : '₹'}${revisedAmount} to continue.`,
+                  revisedAmount,
+                  currency,
+                  requiresConfirmation: true,
+                }, 409, corsHeaders);
+              }
+            } catch {}
+          }
+
+          if (coupon.discount_type === 'PERCENTAGE' && coupon.discount_percentage) {
+            discountMinor = Math.round((baseAmountMinor * coupon.discount_percentage) / 100);
+          } else if (isUSD) {
+            discountMinor = Math.round((coupon.discount_usd || 0) * 100);
+          } else {
+            discountMinor = coupon.discount_inr;
+          }
+          appliedCouponCode = coupon.code;
         }
 
         // Calculate final payable amount (minimum 100 minor units: $1.00 or ₹1.00)

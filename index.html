@@ -5304,7 +5304,12 @@
     <script>
         (async function hydrateLatestRelease() {
             try {
-                const res = await fetch('https://motionbydk-api.motionbydk-api.workers.dev/api/releases/latest?product=ae-workflow-pro');
+                const releaseApiBase = (typeof window !== 'undefined' && (window.MOTIONBYDK_API_BASE || window.MDK_API_BASE)) || (function() {
+                    const host = (typeof window !== 'undefined' && window.location && window.location.hostname) ? window.location.hostname.toLowerCase() : '';
+                    if (host === 'www.motionbydk.in' || host === 'motionbydk.in') return 'https://motionbydk-api.motionbydk-api.workers.dev';
+                    return 'https://motionbydk-api-staging.motionbydk-api.workers.dev';
+                })();
+                const res = await fetch(releaseApiBase + '/api/releases/latest?product=ae-workflow-pro');
                 if (!res.ok) return;
                 const data = await res.json();
                 const v = data && (data.version || data.latestVersion);

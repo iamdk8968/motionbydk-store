@@ -1449,14 +1449,14 @@
                             <div>
                                 <label class="block font-semibold text-gray-300 mb-1">Discount Coupon Code:</label>
                                 <div class="relative">
-                                    <input type="text" id="cms-popup-coupon" placeholder="e.g. FIRST100" value="FIRST100"
+                                    <input type="text" id="cms-popup-coupon" placeholder="Optional coupon code" value=""
                                         class="w-full pl-8 pr-3 py-2 bg-dark-base border border-dark-border rounded-lg text-amber-400 font-mono font-bold tracking-wider">
                                     <i data-lucide="ticket" class="w-4 h-4 text-amber-400 absolute left-2.5 top-2.5"></i>
                                 </div>
                             </div>
                             <div>
                                 <label class="block font-semibold text-gray-300 mb-1">CTA Button Text:</label>
-                                <input type="text" id="cms-popup-cta-text" placeholder="e.g. Claim ₹100 OFF with FIRST100 &rarr;" value="Claim ₹100 OFF with Code FIRST100 &rarr;"
+                                <input type="text" id="cms-popup-cta-text" placeholder="e.g. Claim Offer &rarr;" value=""
                                     class="w-full px-3 py-2 bg-dark-base border border-dark-border rounded-lg text-white">
                             </div>
                             <div>
@@ -1469,12 +1469,12 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="block font-semibold text-gray-300 mb-1">Secondary Dismiss Text:</label>
-                                <input type="text" id="cms-popup-dismiss-text" placeholder="e.g. Maybe Later / View Plugin Features" value="View Plugin Features"
+                                <input type="text" id="cms-popup-dismiss-text" placeholder="e.g. View Plugin Features" value="View Plugin Features"
                                     class="w-full px-3 py-2 bg-dark-base border border-dark-border rounded-lg text-white">
                             </div>
                             <div>
-                                <label class="block font-semibold text-gray-300 mb-1">Urgency Subtitle / Disclaimer:</label>
-                                <input type="text" id="cms-popup-urgency" placeholder="e.g. Limited Launch Deal • Only 17 Spots Left!" value="Urgency: Once 100 coupons are claimed, price returns to ₹499"
+                                <label class="block font-semibold text-gray-300 mb-1">Offer Note / Expiry Disclaimer (Optional):</label>
+                                <input type="text" id="cms-popup-urgency" placeholder="Optional verified offer expiry note" value=""
                                     class="w-full px-3 py-2 bg-dark-base border border-dark-border rounded-lg text-white">
                             </div>
                         </div>
@@ -2524,12 +2524,17 @@
     <!-- CORE SCRIPT LOGIC -->
     <!-- ===================================================================== -->
     <script>
-        // API Base URL - Automatically detects staging vs production vs local
+        // API Base URL - Strict allowlist: ONLY approved production domains use production Worker
         function resolveAdminApiBase() {
             if (typeof window !== 'undefined' && window.MOTIONBYDK_API_BASE) return window.MOTIONBYDK_API_BASE;
-            const host = (window.location && window.location.hostname) ? window.location.hostname.toLowerCase() : '';
-            if (host.includes('staging')) return 'https://motionbydk-api-staging.motionbydk-api.workers.dev';
-            return 'https://motionbydk-api.motionbydk-api.workers.dev';
+            if (typeof window !== 'undefined' && window.MOTIONBYDK_CONFIG && window.MOTIONBYDK_CONFIG.apiBase) return window.MOTIONBYDK_CONFIG.apiBase;
+            const host = (typeof window !== 'undefined' && window.location && window.location.hostname)
+                ? window.location.hostname.toLowerCase()
+                : '';
+            if (host === 'www.motionbydk.in' || host === 'motionbydk.in') {
+                return 'https://motionbydk-api.motionbydk-api.workers.dev';
+            }
+            return 'https://motionbydk-api-staging.motionbydk-api.workers.dev';
         }
         const API_BASE = resolveAdminApiBase();
 

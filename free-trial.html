@@ -178,7 +178,11 @@
     </footer>
 
     <script>
-        var API_BASE = 'https://motionbydk-api.motionbydk-api.workers.dev';
+        var API_BASE = (typeof window !== 'undefined' && (window.MOTIONBYDK_API_BASE || window.MDK_API_BASE)) || (function() {
+            var host = (typeof window !== 'undefined' && window.location && window.location.hostname) ? window.location.hostname.toLowerCase() : '';
+            if (host === 'www.motionbydk.in' || host === 'motionbydk.in') return 'https://motionbydk-api.motionbydk-api.workers.dev';
+            return 'https://motionbydk-api-staging.motionbydk-api.workers.dev';
+        })();
         var DEFAULT_TRIAL_URL = 'assets/MotionByDk_AE_Workflow_v3.9.1.zip';
 
         function applyTrialUrl(url, productId) {

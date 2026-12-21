@@ -30,7 +30,7 @@ workers_dev = true
 [env.staging.vars]
 ENVIRONMENT = "staging"
 CASHFREE_ENV = "SANDBOX"
-CORS_ORIGIN = "https://www.motionbydk.in,https://motionbydk.in,http://localhost:3000,http://127.0.0.1:5500"
+CORS_ORIGIN = "https://www.motionbydk.in,https://motionbydk.in,http://localhost:3000,http://127.0.0.1:5500,http://localhost:4173,http://127.0.0.1:4173"
 EMAIL_FROM = "Motion By DK <delivery@motionbydk.in>"
 EMAIL_REPLY_TO = "motionbydk@gmail.com"
 EMAIL_TEST_RECIPIENT_ALLOWLIST = "iamdk8968@gmail.com,motionbydk@gmail.com,delivered@resend.dev"
@@ -42,7 +42,7 @@ database_id = "f40b8c58-0d6b-46ea-800f-796d0a21a539"
 
 [[env.staging.r2_buckets]]
 binding = "PRODUCTS_BUCKET"
-bucket_name = "motionbydk-products"
+bucket_name = "motionbydk-products-staging"
 
 # -----------------------------------------------------------------------------
 # PRODUCTION ENVIRONMENT (Prepared for api.motionbydk.in)

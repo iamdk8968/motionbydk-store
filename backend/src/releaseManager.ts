@@ -157,10 +157,13 @@ export async function claimReleaseDownload(
     .bind(release.id)
     .run();
 
+  const apiOrigin = (typeof (globalThis as any).__MDK_API_ORIGIN === 'string' && (globalThis as any).__MDK_API_ORIGIN)
+    ? (globalThis as any).__MDK_API_ORIGIN
+    : '';
   return {
     success: true,
     token: dt.token,
-    downloadUrl: `https://motionbydk-api.motionbydk-api.workers.dev/api/download/${dt.token}`,
+    downloadUrl: `${apiOrigin}/api/download/${dt.token}`,
   };
 }
 
