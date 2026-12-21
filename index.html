@@ -449,20 +449,20 @@
 
     <!-- 1. ENHANCED RESPONSIVE NAVBAR -->
     <header class="sticky top-0 z-50 backdrop-blur-xl bg-dark-base/90 border-b border-white/10 transition-all duration-300">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+        <div class="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-2 min-w-0">
             
             <!-- Brand Logo -->
-            <button onclick="navigateTo('home')" class="flex items-center gap-3 group text-left cursor-pointer bg-transparent border-0 p-0">
-                <div class="w-11 h-11 rounded-xl bg-dark-surface border border-brand/40 p-2 shadow-brand-sm group-hover:border-brand transition-all flex items-center justify-center">
+            <button onclick="navigateTo('home')" class="flex items-center gap-2 sm:gap-3 group text-left cursor-pointer bg-transparent border-0 p-0 min-w-0 shrink">
+                <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-dark-surface border border-brand/40 p-1.5 sm:p-2 shadow-brand-sm group-hover:border-brand transition-all flex items-center justify-center shrink-0">
                     <img src="assets/icon.svg" alt="Motion by DK Icon" class="w-full h-full object-contain filter drop-shadow-[0_0_6px_rgba(255,122,0,0.6)]">
                 </div>
-                <div class="flex flex-col">
-                    <span class="font-heading font-black text-xl sm:text-2xl tracking-tight text-white group-hover:text-brand transition-colors">
+                <div class="flex flex-col min-w-0">
+                    <span class="font-heading font-black text-base sm:text-2xl tracking-tight text-white group-hover:text-brand transition-colors truncate">
                         MOTION<span class="text-brand">BY DK</span>
                     </span>
-                    <span class="text-[9px] text-gray-400 font-medium tracking-widest uppercase flex items-center gap-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                        <span>Official Studio &amp; Tools Store</span>
+                    <span class="text-[8px] sm:text-[9px] text-gray-400 font-medium tracking-wider sm:tracking-widest uppercase flex items-center gap-1 sm:gap-1.5 truncate">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+                        <span class="truncate">Official Studio &amp; Tools Store</span>
                     </span>
                 </div>
             </button>
@@ -576,14 +576,14 @@
             </div>
 
             <!-- Mobile Hamburger Button & Wishlist -->
-            <div class="flex md:hidden items-center gap-2">
-                <button onclick="openWishlistModal()" class="relative p-2 rounded-lg bg-dark-card border border-white/10 text-gray-300 cursor-pointer" title="View Wishlist">
+            <div class="flex md:hidden items-center gap-1.5 sm:gap-2 shrink-0">
+                <button onclick="openWishlistModal()" class="relative p-1.5 sm:p-2 rounded-lg bg-dark-card border border-white/10 text-gray-300 cursor-pointer" title="View Wishlist">
                     <i data-lucide="bookmark" class="w-4 h-4 text-purple-400"></i>
                     <span id="navWishlistBadgeMobile" class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-purple-500 text-white font-extrabold text-[8px] flex items-center justify-center">0</span>
                 </button>
-                <button onclick="navigateTo('home')" class="px-3 py-1.5 rounded-lg bg-brand text-black font-extrabold text-xs cursor-pointer">Store</button>
-                <button id="mobileMenuBtn" onclick="toggleMobileMenu()" aria-label="Toggle Menu" class="p-2 rounded-xl bg-dark-card border border-white/10 text-gray-300 hover:text-white focus:outline-none">
-                    <i id="menuIcon" data-lucide="menu" class="w-6 h-6"></i>
+                <button onclick="navigateTo('home')" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-brand text-black font-extrabold text-[11px] sm:text-xs cursor-pointer">Store</button>
+                <button id="mobileMenuBtn" onclick="toggleMobileMenu()" aria-label="Toggle Menu" class="p-1.5 sm:p-2 rounded-xl bg-dark-card border border-white/10 text-gray-300 hover:text-white focus:outline-none">
+                    <i id="menuIcon" data-lucide="menu" class="w-5 h-5 sm:w-6 sm:h-6"></i>
                 </button>
             </div>
         </div>
