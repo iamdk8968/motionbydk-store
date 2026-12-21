@@ -561,6 +561,7 @@
 
             var symbol = (currentCurrency === 'INR') ? '₹' : '$';
             var rawPrice = (currentCurrency === 'INR') ? productData.inrPrice : productData.usdPrice;
+            var origPrice = (currentCurrency === 'INR') ? (productData.inrOriginalPrice || 0) : (productData.usdOriginalPrice || 0);
             var finalPrice = rawPrice;
 
             if (activeCouponData && activeCouponData.valid) {
@@ -572,6 +573,20 @@
             document.getElementById('priceCurrencySymbol').innerText = symbol;
             document.getElementById('priceValue').innerText = finalPrice;
             document.getElementById('priceCurrencyCode').innerText = currentCurrency;
+
+            // Genuine original price strikethrough (only when strictly higher than effective price)
+            var origStrikeEl = document.getElementById('originalPriceStrike') || document.querySelector('.line-through[id*="price" i], #priceOriginal, #priceStrike');
+            if (origStrikeEl) {
+                if (origPrice > finalPrice) {
+                    origStrikeEl.innerText = symbol + origPrice;
+                    origStrikeEl.classList.remove('hidden');
+                    origStrikeEl.style.display = '';
+                } else {
+                    origStrikeEl.innerText = '';
+                    origStrikeEl.classList.add('hidden');
+                    origStrikeEl.style.display = 'none';
+                }
+            }
             document.getElementById('otherCurrLabel').innerText = (currentCurrency === 'INR') ? 'USD ($)' : 'INR (₹)';
             document.getElementById('headerBuyLabel').innerText = 'Buy (' + symbol + finalPrice + ')';
 
@@ -710,20 +725,49 @@
                 catBadge.innerText = (p.category || 'plugin').toUpperCase() + ' SUITE';
             }
 
-            if (p.price_inr !== undefined && p.price_inr !== null) {
-                productData.inrPrice = p.price_inr > 1000 ? Math.round(p.price_inr / 100) : p.price_inr;
-            } else if (p.priceInr !== undefined && p.priceInr !== null) {
-                productData.inrPrice = p.priceInr > 1000 ? Math.round(p.priceInr / 100) : p.priceInr;
-            } else if (p.inr_price_paise) {
-                productData.inrPrice = Math.round(p.inr_price_paise / 100);
+            // Authoritative backend units: price_inr / original_price_inr / offer_price_inr are ALWAYS integer paise;
+            // price_usd / original_price_usd / offer_price_usd are ALWAYS dollars.
+            // Works accurately for ₹0, ₹1, ₹9, ₹10, ₹19, ₹49, ₹99, ₹199, ₹299, ₹399+ without heuristics.
+            var nowMs = Date.now();
+            var offerStartOk = !p.offer_start_date || nowMs >= new Date(p.offer_start_date).getTime();
+            var offerEndOk = !p.offer_end_date || nowMs <= new Date(p.offer_end_date).getTime();
+            var offerActive = offerStartOk && offerEndOk;
+
+            var paiseToRupees = function(v) {
+                if (v === undefined || v === null || v === '') return 0;
+                return Math.round(Number(v)) / 100;
+            };
+
+            if (offerActive && p.offer_price_inr !== undefined && p.offer_price_inr !== null && Number(p.offer_price_inr) >= 0) {
+                productData.inrPrice = paiseToRupees(p.offer_price_inr);
+            } else if (p.price_inr !== undefined && p.price_inr !== null) {
+                productData.inrPrice = paiseToRupees(p.price_inr);
+            } else if (p.inr_price_paise !== undefined && p.inr_price_paise !== null) {
+                productData.inrPrice = paiseToRupees(p.inr_price_paise);
             }
 
-            if (p.price_usd !== undefined && p.price_usd !== null) {
-                productData.usdPrice = Math.round(p.price_usd);
-            } else if (p.priceUsd !== undefined && p.priceUsd !== null) {
-                productData.usdPrice = Math.round(p.priceUsd);
-            } else if (p.usd_price_cents) {
-                productData.usdPrice = Math.round(p.usd_price_cents / 100);
+            if (p.original_price_inr !== undefined && p.original_price_inr !== null && Number(p.original_price_inr) > 0) {
+                productData.inrOriginalPrice = paiseToRupees(p.original_price_inr);
+            } else if (offerActive && p.offer_price_inr !== undefined && p.offer_price_inr !== null && Number(p.price_inr) > Number(p.offer_price_inr)) {
+                productData.inrOriginalPrice = paiseToRupees(p.price_inr);
+            } else {
+                productData.inrOriginalPrice = 0;
+            }
+
+            if (offerActive && p.offer_price_usd !== undefined && p.offer_price_usd !== null && Number(p.offer_price_usd) >= 0) {
+                productData.usdPrice = Math.round(Number(p.offer_price_usd) * 100) / 100;
+            } else if (p.price_usd !== undefined && p.price_usd !== null) {
+                productData.usdPrice = Math.round(Number(p.price_usd) * 100) / 100;
+            } else if (p.usd_price_cents !== undefined && p.usd_price_cents !== null) {
+                productData.usdPrice = Math.round(Number(p.usd_price_cents)) / 100;
+            }
+
+            if (p.original_price_usd !== undefined && p.original_price_usd !== null && Number(p.original_price_usd) > 0) {
+                productData.usdOriginalPrice = Math.round(Number(p.original_price_usd) * 100) / 100;
+            } else if (offerActive && p.offer_price_usd !== undefined && p.offer_price_usd !== null && Number(p.price_usd) > Number(p.offer_price_usd)) {
+                productData.usdOriginalPrice = Math.round(Number(p.price_usd) * 100) / 100;
+            } else {
+                productData.usdOriginalPrice = 0;
             }
 
             // Free trial button display
@@ -766,12 +810,15 @@
             var scriptEl = document.getElementById('mdk-product-schema') || document.querySelector('script[type="application/ld+json"]');
             if (!scriptEl) return;
 
-            var rawInr = 299;
-            if (p.price_inr !== undefined && p.price_inr !== null) {
-                rawInr = p.price_inr > 1000 ? Math.round(p.price_inr / 100) : p.price_inr;
-            } else if (p.priceInr !== undefined && p.priceInr !== null) {
-                rawInr = p.priceInr > 1000 ? Math.round(p.priceInr / 100) : p.priceInr;
-            } else if (productData.inrPrice) {
+            var nowMsJ = Date.now();
+            var offerActiveJ = (!p.offer_start_date || nowMsJ >= new Date(p.offer_start_date).getTime())
+                && (!p.offer_end_date || nowMsJ <= new Date(p.offer_end_date).getTime());
+            var rawInr = 0;
+            if (offerActiveJ && p.offer_price_inr !== undefined && p.offer_price_inr !== null) {
+                rawInr = Math.round(Number(p.offer_price_inr)) / 100;
+            } else if (p.price_inr !== undefined && p.price_inr !== null) {
+                rawInr = Math.round(Number(p.price_inr)) / 100;
+            } else if (productData.inrPrice !== undefined) {
                 rawInr = productData.inrPrice;
             }
 

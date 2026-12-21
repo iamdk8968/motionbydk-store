@@ -748,6 +748,22 @@
     });
   }
 
+  function getEffectivePrice(prod, currency) {
+    if (!prod) return null;
+    var isUsd = String(currency || 'INR').toUpperCase() === 'USD';
+    var offerOn = isOfferWindowActive(prod);
+    if (isUsd) {
+      var usd = (offerOn && prod.offer_price_usd !== undefined && prod.offer_price_usd !== null && Number(prod.offer_price_usd) >= 0)
+        ? Number(prod.offer_price_usd)
+        : Number(prod.price_usd || 0);
+      return { amount: Math.round(usd * 100) / 100, currency: 'USD' };
+    }
+    var inrPaise = (offerOn && prod.offer_price_inr !== undefined && prod.offer_price_inr !== null && Number(prod.offer_price_inr) >= 0)
+      ? Number(prod.offer_price_inr)
+      : Number(prod.price_inr || 0);
+    return { amount: Math.round(inrPaise) / 100, currency: 'INR' };
+  }
+
   // Handle Form Submission & Cashfree Checkout Initialization
   window.handleCashfreeSubmit = async function (e) {
     if (e && e.preventDefault) e.preventDefault();
@@ -792,6 +808,12 @@
     if (btnLabel) btnLabel.innerText = 'Connecting to Cashfree Payments...';
 
     var curr = getActiveCurrency();
+    var confirmedCoupon = (appliedCoupon && appliedCouponData && appliedCouponData.valid) ? appliedCoupon : undefined;
+    var expectedPricing = getEffectivePrice(activeProductData, curr);
+    var expectedAmount = expectedPricing ? expectedPricing.amount : 0;
+    if (confirmedCoupon && appliedCouponData && typeof appliedCouponData.finalAmount === 'number') {
+      expectedAmount = appliedCouponData.finalAmount;
+    }
 
     try {
       var res = await apiFetch('/api/checkout/create-order', {
@@ -803,28 +825,77 @@
           customerEmail: customerEmail,
           customerPhone: customerPhone,
           currency: curr,
-          couponCode: (appliedCoupon && appliedCouponData && appliedCouponData.valid) ? appliedCoupon : undefined,
+          couponCode: confirmedCoupon,
         }),
       });
 
       var data = await res.json();
 
+      if (res.status === 409 && data && data.requiresConfirmation) {
+        var revCurr = data.currency || curr;
+        var revAmt = Number(data.revisedAmount || expectedAmount);
+        var revFormatted = formatMoney(revAmt, revCurr);
+        // Clear invalid/expired/exhausted coupon state immediately
+        appliedCoupon = '';
+        appliedCouponData = null;
+        var couponInputReset = document.getElementById('cfCouponInput');
+        if (couponInputReset) couponInputReset.value = '';
+        var couponStatusReset = document.getElementById('cfCouponStatus');
+        if (couponStatusReset) {
+          couponStatusReset.classList.remove('hidden');
+          couponStatusReset.className = 'text-[11px] text-rose-400 font-medium mt-1';
+          couponStatusReset.innerText = data.message || 'Coupon could not be applied.';
+        }
+        updateModalPricingDisplay();
+        showInlineNotice(
+          '<div class="space-y-2.5">' +
+            '<span class="font-bold text-amber-300 block">Coupon Rejected — Price Updated</span>' +
+            '<p class="text-amber-100">' + escapeHtml(data.message || ('Your coupon is no longer valid. Updated payable amount is ' + revFormatted + '.')) + '</p>' +
+            '<div class="flex flex-col sm:flex-row gap-2 pt-1">' +
+              '<button type="button" onclick="window.removeCouponAndContinue()" class="flex-1 py-2.5 px-3 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-xs transition-colors cursor-pointer">' +
+                'Remove Coupon &amp; Continue at ' + escapeHtml(revFormatted) +
+              '</button>' +
+              '<button type="button" onclick="window.focusAlternateCoupon()" class="flex-1 py-2.5 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition-colors cursor-pointer">' +
+                'Apply Another Coupon' +
+              '</button>' +
+            '</div>' +
+          '</div>',
+          'warning'
+        );
+        return;
+      }
+
       if (res.ok && data.success && data.paymentSessionId) {
+        // Strict amount & currency verification before launching Cashfree SDK
+        var serverAmount = Number(data.amount);
+        var serverCurr = (data.currency || curr).toUpperCase();
+        if (serverCurr !== curr.toUpperCase() || Math.abs(serverAmount - Number(expectedAmount)) > 0.01) {
+          var updatedFormatted = formatMoney(serverAmount, serverCurr);
+          showInlineNotice(
+            '<div class="space-y-2">' +
+              '<span class="font-bold text-amber-300 block">Order Amount Changed</span>' +
+              '<p>The verified server total is <strong>' + escapeHtml(updatedFormatted) + '</strong>, which differs from the displayed amount. Please review and confirm before paying.</p>' +
+              '<button type="button" onclick="window.refreshPriceAndReset()" class="w-full py-2.5 px-3 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-xs cursor-pointer">Review Updated Price (' + escapeHtml(updatedFormatted) + ')</button>' +
+            '</div>',
+            'warning'
+          );
+          return;
+        }
+
         try {
           sessionStorage.setItem('checkout_email', customerEmail);
         } catch (err) {}
 
         launchCashfreeModal(data.paymentSessionId, data.mode, data.orderId);
       } else if (data.error === 'INTERNATIONAL_PAYMENT_PENDING') {
-        var inrPriceObj = activeProductData && activeProductData.price_inr
-          ? formatMoney(Number(activeProductData.price_inr) / 100, 'INR')
-          : 'INR';
+        var inrEffective = getEffectivePrice(activeProductData, 'INR');
+        var inrPriceObj = inrEffective ? formatMoney(inrEffective.amount, 'INR') : 'INR';
         showInlineNotice(
           '<div class="space-y-2">' +
             '<span class="font-bold text-amber-300 block">International Payment Notice</span>' +
-            '<p class="text-amber-200">' + escapeHtml(data.message || 'Direct USD checkout is pending verification. You can complete your order in INR using any international credit or debit card.') + '</p>' +
+            '<p class="text-amber-200">' + escapeHtml(data.message || 'Direct USD checkout is pending verification. You can switch to INR and pay with any international credit or debit card.') + '</p>' +
             '<button type="button" onclick="window.switchCurrencyAndPayInr()" class="w-full py-2.5 px-3 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-xs transition-colors cursor-pointer">' +
-              'Switch to INR (' + escapeHtml(inrPriceObj) + ') &amp; Proceed Instantly' +
+              'Switch to INR (' + escapeHtml(inrPriceObj) + ') &amp; Review Total' +
             '</button>' +
           '</div>',
           'warning'
@@ -853,12 +924,47 @@
     }
   };
 
-  window.switchCurrencyAndPayInr = function () {
-    window.setModalCurrency('INR');
+  window.removeCouponAndContinue = function () {
+    appliedCoupon = '';
+    appliedCouponData = null;
+    var input = document.getElementById('cfCouponInput');
+    if (input) input.value = '';
     hideInlineNotice();
-    setTimeout(function () {
-      window.handleCashfreeSubmit();
-    }, 50);
+    updateModalPricingDisplay();
+    // Explicit customer click on "Remove Coupon & Continue at [revised amount]" authorizes retry at revised price
+    window.handleCashfreeSubmit();
+  };
+
+  window.focusAlternateCoupon = function () {
+    appliedCoupon = '';
+    appliedCouponData = null;
+    hideInlineNotice();
+    updateModalPricingDisplay();
+    var input = document.getElementById('cfCouponInput');
+    if (input) {
+      input.value = '';
+      input.focus();
+    }
+  };
+
+  window.refreshPriceAndReset = function () {
+    hideInlineNotice();
+    fetchAuthoritativeProduct(activeProductId);
+  };
+
+  window.switchCurrencyAndPayInr = function () {
+    // Switch currency, refresh pricing, revalidate any coupon, and require explicit confirmation (NO auto-submit!)
+    window.setModalCurrency('INR');
+    updateModalPricingDisplay();
+    var inrEffective = getEffectivePrice(activeProductData, 'INR');
+    var inrLabel = inrEffective ? formatMoney(inrEffective.amount, 'INR') : 'INR';
+    showInlineNotice(
+      '<div class="space-y-1.5">' +
+        '<span class="font-bold text-emerald-300 block">Switched to INR</span>' +
+        '<p class="text-gray-200">Updated payable amount: <strong>' + escapeHtml(inrLabel) + '</strong>. Please review your details and click Proceed to confirm payment.</p>' +
+      '</div>',
+      'success'
+    );
   };
 
   // Intercept and handle global primary buy triggers
