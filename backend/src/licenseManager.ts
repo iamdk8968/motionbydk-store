@@ -364,6 +364,9 @@ export async function claimLicenseByOrder(
   code?: string;
   message: string;
   orderId?: string;
+  productId?: string;
+  category?: string;
+  hasLicense?: boolean;
   licenseKey?: string;
   productName?: string;
   customerName?: string;
@@ -645,6 +648,9 @@ export async function confirmClaimVerification(
   code?: string;
   message: string;
   orderId?: string;
+  productId?: string;
+  category?: string;
+  hasLicense?: boolean;
   licenseKey?: string;
   productName?: string;
   customerName?: string;

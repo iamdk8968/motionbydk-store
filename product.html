@@ -565,8 +565,6 @@
 
             if (activeCouponData && activeCouponData.valid) {
                 finalPrice = activeCouponData.finalAmount;
-            } else if (activeCoupon.toUpperCase() === 'FIRST100' && productData.allowCoupons !== 0) {
-                finalPrice = (currentCurrency === 'INR') ? Math.max(1, rawPrice - 100) : Math.max(1, rawPrice - 3);
             }
 
             document.getElementById('navCurrSymbol').innerText = symbol;
@@ -653,18 +651,10 @@
                     statusEl.innerText = (data && data.message) ? data.message : '✕ Invalid or expired coupon code.';
                 }
             } catch (err) {
-                if (code === 'FIRST100') {
-                    activeCoupon = code;
-                    activeCouponData = null;
-                    var discountText = (currentCurrency === 'INR') ? '₹100 discount' : '$3 discount';
-                    statusEl.className = 'text-[11px] mt-2 text-emerald-400 font-bold';
-                    statusEl.innerText = '✓ Code FIRST100 applied! ' + discountText + ' unlocked.';
-                } else {
-                    activeCoupon = '';
-                    activeCouponData = null;
-                    statusEl.className = 'text-[11px] mt-2 text-rose-400 font-medium';
-                    statusEl.innerText = '✕ Invalid coupon code.';
-                }
+                activeCoupon = '';
+                activeCouponData = null;
+                statusEl.className = 'text-[11px] mt-2 text-rose-400 font-medium';
+                statusEl.innerText = 'Unable to verify your coupon. Please try again.';
             }
             updateProductPricingUI();
         }
@@ -676,6 +666,9 @@
         }
 
         function loadLocalCustomProduct(id) {
+            // Production pricing must never be overridden by browser localStorage
+            var host = (window.location && window.location.hostname) ? window.location.hostname.toLowerCase() : '';
+            if (host === 'www.motionbydk.in' || host === 'motionbydk.in') return null;
             try {
                 var custom = JSON.parse(localStorage.getItem('mdk_custom_products') || '[]');
                 return custom.find(function(p) { return p.id === id; });

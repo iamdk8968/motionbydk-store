@@ -23,7 +23,14 @@ export interface ProductRecord {
   description: string | null;
   price_inr: number;                 // Integer paise
   price_usd: number | null;
+  original_price_inr?: number | null;
+  original_price_usd?: number | null;
+  offer_price_inr?: number | null;
+  offer_price_usd?: number | null;
+  offer_start_date?: string | null;
+  offer_end_date?: string | null;
   r2_object_key: string | null;
+  file_url?: string | null;
   has_license: number;               // 1 | 0
   max_devices: number;
   is_active: number;                 // 1 | 0

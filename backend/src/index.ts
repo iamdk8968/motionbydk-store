@@ -326,24 +326,51 @@ export default {
         const isUSD = reqCurrency === 'USD';
         const currency = isUSD ? 'USD' : 'INR';
 
-        // Calculate Base Amount dynamically from D1 product prices (DO NOT HARDCODE!)
+        // Block paid checkout for free products
+        if (product.is_free === 1 || (product.category === 'free') || (!isUSD && product.price_inr <= 0)) {
+          return jsonResponse({ error: 'FREE_PRODUCT', message: 'This is a free product and does not require payment.' }, 400, corsHeaders);
+        }
+
+        if (isUSD && (product.price_usd === null || product.price_usd === undefined || Number(product.price_usd) <= 0)) {
+          return jsonResponse({ error: 'USD_PRICE_NOT_CONFIGURED', message: 'USD pricing is not configured for this product. Please switch to INR.' }, 400, corsHeaders);
+        }
+
+        // Calculate Base Amount dynamically from authoritative D1 product prices (no hardcoded fallbacks)
+        const nowMs = Date.now();
+        const offerStartOk = !product.offer_start_date || nowMs >= new Date(product.offer_start_date).getTime();
+        const offerEndOk = !product.offer_end_date || nowMs <= new Date(product.offer_end_date).getTime();
+        const offerActive = offerStartOk && offerEndOk;
+
         const baseAmountMinor = isUSD
-          ? Math.round(((product.price_usd !== null && product.price_usd !== undefined) ? product.price_usd : 15.00) * 100)
-          : product.price_inr;
+          ? Math.round(Number(offerActive && product.offer_price_usd ? product.offer_price_usd : product.price_usd) * 100)
+          : (offerActive && product.offer_price_inr ? Number(product.offer_price_inr) : product.price_inr);
 
         let discountMinor = 0;
         let appliedCouponCode: string | null = null;
 
-        // Validate Coupon if provided (only if product allows coupons)
-        const productAllowsCoupons = product ? (product as any).allow_coupons !== 0 : true;
+        // Validate Coupon if provided (strictly enforce active, expiry, redemption limit, product eligibility, per-customer limit)
+        const productAllowsCoupons = (product as any).allow_coupons !== 0;
         if (productAllowsCoupons && couponCode && typeof couponCode === 'string' && couponCode.trim()) {
           const coupon = await getCoupon(env.DB, couponCode.trim());
-          if (coupon) {
+          if (coupon && coupon.is_active === 1) {
             const notExpired = !coupon.expires_at || new Date(coupon.expires_at).getTime() > Date.now();
             const notExhausted = coupon.times_used < coupon.max_uses;
             const productMatches = !coupon.applicable_product_id || coupon.applicable_product_id === productId;
 
-            if (notExpired && notExhausted && productMatches) {
+            let withinCustomerLimit = true;
+            if (coupon.per_customer_limit && coupon.per_customer_limit > 0) {
+              try {
+                const usedRow = await env.DB
+                  .prepare("SELECT COUNT(*) as cnt FROM orders o JOIN customers c ON o.customer_id = c.id WHERE lower(c.email) = lower(?) AND o.coupon_code = ? AND o.status = 'PAID'")
+                  .bind(customerEmail.trim(), coupon.code)
+                  .first<{ cnt: number }>();
+                if (usedRow && usedRow.cnt >= coupon.per_customer_limit) {
+                  withinCustomerLimit = false;
+                }
+              } catch {}
+            }
+
+            if (notExpired && notExhausted && productMatches && withinCustomerLimit) {
               if (coupon.discount_type === 'PERCENTAGE' && coupon.discount_percentage) {
                 discountMinor = Math.round((baseAmountMinor * coupon.discount_percentage) / 100);
               } else if (isUSD) {
@@ -483,14 +510,26 @@ export default {
           return jsonResponse({ valid: false, message: `Coupon "${rawCode}" is not applicable to this product.` }, 200, corsHeaders);
         }
 
-        // Fetch product base price
+        // Fetch authoritative product base price (never fall back to hardcoded prices)
         const product = await getProduct(env.DB, productId);
-        if (product && (product as any).allow_coupons === 0) {
+        if (!product) {
+          return jsonResponse({ valid: false, message: 'Product not found or inactive.' }, 200, corsHeaders);
+        }
+        if ((product as any).allow_coupons === 0) {
           return jsonResponse({ valid: false, message: `Coupons cannot be applied to "${product.name}".` }, 200, corsHeaders);
         }
-        const baseAmountMinor = product
-          ? (isUSD ? Math.round(((product.price_usd !== null && product.price_usd !== undefined) ? product.price_usd : 15.00) * 100) : product.price_inr)
-          : (isUSD ? 1500 : 49900);
+        if (isUSD && (product.price_usd === null || product.price_usd === undefined || Number(product.price_usd) <= 0)) {
+          return jsonResponse({ valid: false, message: 'USD pricing is not available for this product.' }, 200, corsHeaders);
+        }
+
+        const nowMs = Date.now();
+        const offerStartOk = !product.offer_start_date || nowMs >= new Date(product.offer_start_date).getTime();
+        const offerEndOk = !product.offer_end_date || nowMs <= new Date(product.offer_end_date).getTime();
+        const offerActive = offerStartOk && offerEndOk;
+
+        const baseAmountMinor = isUSD
+          ? Math.round(Number(offerActive && product.offer_price_usd ? product.offer_price_usd : product.price_usd) * 100)
+          : (offerActive && product.offer_price_inr ? Number(product.offer_price_inr) : product.price_inr);
 
         let discountMinor = 0;
         if (coupon.discount_type === 'PERCENTAGE' && coupon.discount_percentage) {
@@ -566,11 +605,11 @@ export default {
                 if (product && product.has_license) {
                   await issueLicenseForOrder(env.DB, order.order_id, order.customer_id, product.id);
                 }
-                let deliverKey = product.r2_object_key;
+                let deliverKey = product ? product.r2_object_key : null;
                 try {
                   const rel = await env.DB
                     .prepare('SELECT r2_object_key FROM plugin_releases WHERE product_id = ? AND is_published = 1 ORDER BY is_latest DESC, release_date DESC LIMIT 1')
-                    .bind(product.id)
+                    .bind(order.product_id)
                     .first<{ r2_object_key: string }>();
                   if (rel && rel.r2_object_key) deliverKey = rel.r2_object_key;
                 } catch (e) {}

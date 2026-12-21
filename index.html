@@ -3460,16 +3460,19 @@
                 comboProd = cat.find(function(p) { return p && (p.id === 'combo-creator-deal' || p.id === 'studio-creator-deal' || p.id === 'studio-combo'); });
             }
 
-            // Fallback for custom products in localStorage if not yet merged
-            try {
-                var storedCustom = JSON.parse(localStorage.getItem('mdk_custom_products') || '[]');
-                if (Array.isArray(storedCustom)) {
-                    var cAe = storedCustom.find(function(x) { return x && x.id === 'ae-workflow-pro'; });
-                    if (cAe) aeProd = Object.assign({}, aeProd || {}, cAe);
-                    var cCombo = storedCustom.find(function(x) { return x && (x.id === 'combo-creator-deal' || x.id === 'studio-creator-deal' || x.id === 'studio-combo'); });
-                    if (cCombo) comboProd = Object.assign({}, comboProd || {}, cCombo);
-                }
-            } catch(e) {}
+            // Do not allow browser localStorage to override authoritative production pricing
+            var isProdHost = (window.location && (window.location.hostname === 'www.motionbydk.in' || window.location.hostname === 'motionbydk.in'));
+            if (!isProdHost) {
+                try {
+                    var storedCustom = JSON.parse(localStorage.getItem('mdk_custom_products') || '[]');
+                    if (Array.isArray(storedCustom)) {
+                        var cAe = storedCustom.find(function(x) { return x && x.id === 'ae-workflow-pro'; });
+                        if (cAe && !aeProd) aeProd = cAe;
+                        var cCombo = storedCustom.find(function(x) { return x && (x.id === 'combo-creator-deal' || x.id === 'studio-creator-deal' || x.id === 'studio-combo'); });
+                        if (cCombo && !comboProd) comboProd = cCombo;
+                    }
+                } catch(e) {}
+            }
 
             // 1. AE Workflow Pro pricing (Featured in Creator Deal #view-combo)
             var aeBase = 299;
@@ -3506,39 +3509,35 @@
                 }
             }
 
-            // Coupon discounts (FIRST100 gives ₹100 discount in INR or $5 in USD)
+            // Genuine original price ONLY if configured in backend and strictly higher than selling price
             var aeCurrBase = isUsd ? aeUsd : aeBase;
-            var aeDiscount = isUsd ? 5 : 100;
-            var aeCurrOffer = Math.max(1, aeCurrBase - aeDiscount);
-
             var comboCurrBase = isUsd ? comboUsd : comboBase;
-            var comboDiscount = isUsd ? 5 : 100;
-            var comboCurrOffer = Math.max(1, comboCurrBase - comboDiscount);
 
-            var aeOriginal = isUsd ? '$25' : '₹499';
+            var aeConfiguredOrig = aeProd
+                ? (isUsd ? Number(aeProd.original_price_usd || 0) : (aeProd.original_price_inr ? Math.round(Number(aeProd.original_price_inr) / 100) : 0))
+                : 0;
+            var aeOriginal = (aeConfiguredOrig > aeCurrBase) ? (sym + aeConfiguredOrig) : '';
 
             var aeBaseStr = sym + aeCurrBase;
-            var aeOfferStr = sym + aeCurrOffer;
             var comboBaseStr = sym + comboCurrBase;
-            var comboOfferStr = sym + comboCurrOffer;
 
             // Update all Creator Deal DOM elements
             document.querySelectorAll('.creator-deal-base-price').forEach(function(el) {
                 el.innerText = aeBaseStr;
             });
-            document.querySelectorAll('.creator-deal-offer-price').forEach(function(el) {
-                el.innerText = aeOfferStr;
-            });
             document.querySelectorAll('.creator-deal-original-price').forEach(function(el) {
-                el.innerText = aeOriginal;
+                if (aeOriginal) {
+                    el.innerText = aeOriginal;
+                    el.style.display = '';
+                } else {
+                    el.innerText = '';
+                    el.style.display = 'none';
+                }
             });
 
             // Update all Creator Assets Vault Combo DOM elements
             document.querySelectorAll('.vault-combo-price').forEach(function(el) {
                 el.innerText = comboBaseStr;
-            });
-            document.querySelectorAll('.vault-combo-offer-price').forEach(function(el) {
-                el.innerText = comboOfferStr;
             });
         }
 
