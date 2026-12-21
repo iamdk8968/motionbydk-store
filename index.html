@@ -435,16 +435,14 @@
         <div class="ambient-glow top-[40%] right-[-150px]"></div>
     </div>
 
-    <!-- 0. TOP ANNOUNCEMENT BAR (Matching Official Design) -->
+    <!-- 0. TOP ANNOUNCEMENT BAR (CMS-Driven — hidden until verified active by API) -->
     <div id="dynamicCmsTopBanner" style="display: none;" class="bg-[#0b0d14] border-b border-brand/25 text-gray-300 text-xs py-2 px-4 text-center flex items-center justify-center gap-2.5 relative z-50">
         <span class="flex items-center gap-2">
-            <span class="text-brand font-black">⚡ LIMITED TIME:</span>
-            <span class="text-amber-300 font-bold">🔥 Special Launch Offer</span>
-            <span class="text-gray-400 hidden sm:inline">&mdash;</span>
-            <span class="text-gray-300 hidden sm:inline">Use coupon code <strong class="text-white font-mono bg-white/10 px-1.5 py-0.5 rounded text-amber-300">FIRST100</strong> for ₹100 instant discount on AE Workflow Pro!</span>
+            <span class="text-brand font-black" id="topBannerBadge"></span>
+            <span class="text-gray-300 hidden sm:inline" id="topBannerContent"></span>
         </span>
-        <button onclick="openProductDetailModal('ae-workflow-pro')" class="text-amber-400 hover:text-amber-300 font-bold underline transition-colors inline-flex items-center gap-1 cursor-pointer ml-1 py-1 px-2" aria-label="Claim discount on AE Workflow Pro">
-            <span>Claim Discount &rarr;</span>
+        <button id="topBannerCtaBtn" onclick="openProductDetailModal('ae-workflow-pro')" class="text-amber-400 hover:text-amber-300 font-bold underline transition-colors inline-flex items-center gap-1 cursor-pointer ml-1 py-1 px-2" aria-label="View offer">
+            <span id="topBannerCtaText">View Offer &rarr;</span>
         </button>
         <button onclick="document.getElementById('dynamicCmsTopBanner').style.display='none'" class="absolute right-3 text-gray-400 hover:text-white w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white/10 cursor-pointer text-sm" title="Dismiss banner" aria-label="Dismiss banner">✕</button>
     </div>
@@ -573,7 +571,7 @@
 
                 <!-- Main CTA Button -->
                 <button id="headerBuyBtn" onclick="openCashfreeModal('ae-workflow-pro')" class="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-black text-xs font-heading font-black shadow-brand-sm transition-all flex items-center gap-1.5 cursor-pointer">
-                    <span id="headerBuyText">Get Pro (₹499)</span>
+                    <span id="headerBuyText">Get Pro</span>
                 </button>
             </div>
 
@@ -608,7 +606,7 @@
                 </a>
                 <button onclick="navigateTo('plugin'); toggleMobileMenu();" class="w-full text-left block text-sm font-bold text-brand py-2.5 border-b border-white/5 flex items-center justify-between">
                     <span>⚡ AE Workflow Pro Plugin</span>
-                    <span class="text-[10px] bg-brand text-black px-2 py-0.5 rounded font-black">$15 / ₹499</span>
+                    <span class="text-[10px] bg-brand text-black px-2 py-0.5 rounded font-black creator-deal-base-price">PRO</span>
                 </button>
                 <button onclick="navigateTo('vault'); toggleMobileMenu();" class="w-full text-left block text-sm font-bold text-sky-400 py-2.5 border-b border-white/5 flex items-center justify-between">
                     <span>📁 Creator Starter Assets &amp; SFX</span>
@@ -2356,7 +2354,7 @@
 
 <!-- Social Proof Toast Removed -->
 
-        <!-- 11. WELCOME LAUNCH OFFER POPUP MODAL (₹100 OFF WITH FIRST100) -->
+        <!-- 11. WELCOME PROMOTIONAL POPUP MODAL (100% CMS-Driven, hidden unless active) -->
     <div id="welcomeOfferModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-300">
         <div class="modal-box relative w-full max-w-lg bg-gradient-to-b from-[#181a24] to-[#0e1017] border-2 border-amber-400/60 rounded-3xl shadow-2xl p-6 sm:p-8 transform scale-95 transition-transform duration-300 text-center overflow-hidden">
             <!-- Background Ambient Glow -->
@@ -2368,60 +2366,46 @@
                 <i data-lucide="x" class="w-5 h-5"></i>
             </button>
 
-            <!-- Urgency Pill -->
-            <div id="welcomeOfferBadgeContainer" class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-400 text-xs font-black uppercase tracking-wider mb-4 animate-pulse">
+            <!-- Badge Pill -->
+            <div id="welcomeOfferBadgeContainer" class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-400 text-xs font-black uppercase tracking-wider mb-4">
                 <i data-lucide="flame" class="w-3.5 h-3.5 fill-amber-400"></i>
-                <span id="welcomeOfferBadge">Limited Launch Deal • Only 17 Spots Left!</span>
+                <span id="welcomeOfferBadge">Special Offer</span>
             </div>
 
             <!-- PNG Promotional Image Wrapper -->
-            <div id="welcomeOfferImageWrapper" class="mb-4">
+            <div id="welcomeOfferImageWrapper" class="mb-4 hidden">
                 <picture>
                     <source srcset="assets/promo_popup_banner.webp" type="image/webp">
                     <img id="welcomeOfferImage" src="assets/promo_popup_banner.webp" alt="Special Offer" width="800" height="450" loading="lazy" decoding="async" class="max-h-48 w-full object-contain rounded-xl mx-auto shadow-lg border border-white/5">
                 </picture>
             </div>
 
-            <h3 id="welcomeOfferTitle" class="font-heading font-black text-2xl sm:text-3xl text-white tracking-tight mb-2">
-                Get <span class="text-amber-400">₹100 OFF</span> AE Workflow Pro!
-            </h3>
-            <p id="welcomeOfferDesc" class="text-xs sm:text-sm text-gray-300 mb-5 leading-relaxed max-w-sm mx-auto">
-                Get Dhananjay's flagship <strong class="text-white">MotionByDk AE Workflow Pro Plugin (2-PC Lifetime License)</strong> for just <span class="text-amber-400 font-extrabold text-base creator-deal-offer-price">₹199</span> <span class="line-through text-gray-500 text-xs creator-deal-base-price">₹299</span>!
-            </p>
+            <h3 id="welcomeOfferTitle" class="font-heading font-black text-2xl sm:text-3xl text-white tracking-tight mb-2"></h3>
+            <p id="welcomeOfferDesc" class="text-xs sm:text-sm text-gray-300 mb-5 leading-relaxed max-w-sm mx-auto"></p>
 
-            <!-- Coupon Code Container with 1-Click Copy -->
-            <div class="p-4 rounded-2xl bg-[#090b10] border border-amber-400/40 mb-5 relative group">
+            <!-- Coupon Code Container with 1-Click Copy (shown only when CMS provides a coupon code) -->
+            <div id="welcomeOfferCouponBox" class="p-4 rounded-2xl bg-[#090b10] border border-amber-400/40 mb-5 relative group hidden">
                 <span class="text-[10px] uppercase font-mono font-bold text-gray-400 block mb-1 tracking-widest">Apply Coupon Code at Checkout</span>
                 <div class="flex items-center justify-between gap-3 bg-dark-base p-2.5 rounded-xl border border-white/10">
-                    <span class="font-mono text-xl sm:text-2xl font-black text-amber-400 tracking-widest selection:bg-amber-400 selection:text-black" id="couponCodeText">FIRST100</span>
+                    <span class="font-mono text-xl sm:text-2xl font-black text-amber-400 tracking-widest selection:bg-amber-400 selection:text-black" id="couponCodeText"></span>
                     <button type="button" onclick="copyCouponCode()" id="copyCouponBtn" class="px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-black text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer shadow-md">
                         <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                         <span id="copyCouponLabel">Copy Code</span>
                     </button>
                 </div>
-                <p class="text-[11px] text-emerald-400 mt-2 font-medium flex items-center justify-center gap-1">
-                    <i data-lucide="check" class="w-3 h-3"></i>
-                    <span>Saves ₹100 instantly on Cashfree checkout</span>
-                </p>
+                <p id="welcomeOfferSavingsText" class="text-[11px] text-emerald-400 mt-2 font-medium flex items-center justify-center gap-1 hidden"></p>
             </div>
 
-            <!-- Scarcity / Urgency Progress Bar -->
-            <div id="welcomeOfferUrgencyBar" class="mb-5 space-y-1.5 text-left bg-white/5 p-3 rounded-xl border border-white/10">
-                <div class="flex items-center justify-between text-[11px] font-mono">
-                    <span class="text-gray-300">Claimed: <strong class="text-white">83 / 100 Editors</strong></span>
-                    <span class="text-amber-400 font-bold">83% Claimed</span>
-                </div>
-                <div class="w-full h-2 bg-dark-base rounded-full overflow-hidden border border-white/10">
-                    <div class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 rounded-full" style="width: 83%"></div>
-                </div>
-                <span id="welcomeOfferUrgencySub" class="text-[10px] text-gray-400 block text-center">Urgency: Once 100 coupons are claimed, price returns to <span class="creator-deal-base-price">₹299</span></span>
+            <!-- Real Offer Expiry / Note (shown only when CMS provides it — no fake progress bars) -->
+            <div id="welcomeOfferUrgencyBar" class="mb-5 space-y-1.5 text-center bg-white/5 p-3 rounded-xl border border-white/10 hidden">
+                <span id="welcomeOfferUrgencySub" class="text-[11px] text-gray-300 block"></span>
             </div>
 
             <!-- Action CTA Buttons -->
             <div class="space-y-2">
                 <button id="welcomeOfferCtaBtn" onclick="handleWelcomeOfferCta()" class="w-full py-3.5 px-6 bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-black font-heading font-black text-sm rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer">
                     <i data-lucide="zap" class="w-4 h-4 fill-black"></i>
-                    <span id="welcomeOfferCtaText">Claim ₹100 OFF with Code FIRST100 &rarr;</span>
+                    <span id="welcomeOfferCtaText">Claim Offer &rarr;</span>
                 </button>
                 <button id="welcomeOfferDismissBtn" onclick="closeWelcomeOfferModal(); navigateTo('plugin');" class="w-full py-2.5 px-4 text-xs font-bold text-gray-400 hover:text-white transition-colors cursor-pointer">
                     View Plugin Features &rarr;
@@ -2981,7 +2965,7 @@
                 <div class="grid grid-cols-2 gap-2 pt-2">
                     <button onclick="closeWishlistModal(); openCashfreeModal('ae-workflow-pro')" class="py-3 px-4 bg-brand hover:bg-brand-hover text-black font-heading font-black text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-brand-sm">
                         <i data-lucide="zap" class="w-3.5 h-3.5 fill-black"></i>
-                        <span>Checkout Now (₹499)</span>
+                        <span>Checkout Now</span>
                     </button>
                     <button onclick="closeWishlistModal(); openFreeTrialModal('ae-workflow-pro')" class="py-3 px-4 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 font-heading font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer">
                         <span>☁ 7-Day Free Trial</span>
@@ -3006,10 +2990,10 @@
         <div class="flex items-center gap-2 flex-shrink-0">
             <a id="stickyBuyBtn" href="#checkout" onclick="openCashfreeModal('ae-workflow-pro'); return false;" class="px-3.5 py-2 bg-brand hover:bg-brand-hover text-black font-extrabold text-xs rounded-xl shadow-brand-sm flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i data-lucide="zap" class="w-3.5 h-3.5 fill-black"></i>
-                <span id="stickyBuyLabel">Buy ($15 / ₹499)</span>
+                <span id="stickyBuyLabel">Get Pro</span>
             </a>
             <button onclick="openCashfreeModal('ae-workflow-pro')" class="hidden sm:inline-flex px-3 py-2 bg-emerald-950 text-emerald-400 border border-emerald-500/40 font-bold text-xs rounded-xl whitespace-nowrap cursor-pointer">
-                <span>Pay ₹499 (UPI / Cards)</span>
+                <span>Pay (UPI / Cards)</span>
             </button>
         </div>
     </div>
@@ -3578,6 +3562,15 @@
                     bannerEl.style.display = 'none';
                     return;
                 }
+                var nowMsB = Date.now();
+                if (banner.start_date || banner.startDate) {
+                    var sb = new Date(banner.start_date || banner.startDate).getTime();
+                    if (!isNaN(sb) && nowMsB < sb) { bannerEl.style.display = 'none'; return; }
+                }
+                if (banner.end_date || banner.endDate) {
+                    var eb = new Date(banner.end_date || banner.endDate).getTime();
+                    if (!isNaN(eb) && nowMsB > eb) { bannerEl.style.display = 'none'; return; }
+                }
                 bannerEl.style.display = 'flex';
                 var title = banner.title || '';
                 var desc = banner.content || banner.description || '';
@@ -3628,13 +3621,25 @@
 
                 var isActive = popupBlock && (popupBlock.is_active === 1 || popupBlock.isActive === 1 || popupBlock.is_active === true || popupBlock.isActive === true);
                 if (!isActive) {
-                    // Popup is disabled in CMS: close if open and do not schedule
                     closeWelcomeOfferModal();
                     return;
                 }
 
+                // Auto-expire by start_date / end_date
+                var nowMs = Date.now();
+                var startRaw = popupBlock.start_date || popupBlock.startDate;
+                var endRaw = popupBlock.end_date || popupBlock.endDate;
+                if (startRaw) {
+                    var sTime = new Date(startRaw).getTime();
+                    if (!isNaN(sTime) && nowMs < sTime) { closeWelcomeOfferModal(); return; }
+                }
+                if (endRaw) {
+                    var eTime = new Date(endRaw).getTime();
+                    if (!isNaN(eTime) && nowMs > eTime) { closeWelcomeOfferModal(); return; }
+                }
+
                 var pTitle = popupBlock.title || '';
-                var pBadge = popupBlock.badge_text || popupBlock.badgeText || 'SPECIAL OFFER';
+                var pBadge = popupBlock.badge_text || popupBlock.badgeText || '';
                 var pCtaText = popupBlock.cta_text || popupBlock.ctaText || 'Claim Offer →';
                 var pCtaUrl = popupBlock.cta_url || popupBlock.ctaUrl || '#plugin';
 
@@ -3645,33 +3650,44 @@
                     popupObj = { message: popupBlock.content || '' };
                 }
 
-                if (pTitle) {
-                    var titleEl = document.getElementById('welcomeOfferTitle');
-                    if (titleEl) titleEl.innerHTML = pTitle;
+                var titleEl = document.getElementById('welcomeOfferTitle');
+                if (titleEl) titleEl.innerHTML = pTitle;
+                var badgeContainer = document.getElementById('welcomeOfferBadgeContainer');
+                var badgeEl = document.getElementById('welcomeOfferBadge');
+                if (pBadge && badgeEl) {
+                    badgeEl.textContent = pBadge;
+                    if (badgeContainer) badgeContainer.classList.remove('hidden');
+                } else if (badgeContainer) {
+                    badgeContainer.classList.add('hidden');
                 }
-                if (pBadge) {
-                    var badgeEl = document.getElementById('welcomeOfferBadge');
-                    if (badgeEl) badgeEl.textContent = pBadge;
+                var descEl = document.getElementById('welcomeOfferDesc');
+                if (descEl) descEl.innerHTML = popupObj.message || '';
+
+                var couponBox = document.getElementById('welcomeOfferCouponBox');
+                var codeEl = document.getElementById('couponCodeText');
+                var couponCodeVal = (popupObj.coupon_code || '').trim();
+                if (couponCodeVal && couponBox && codeEl) {
+                    codeEl.textContent = couponCodeVal;
+                    couponBox.classList.remove('hidden');
+                } else if (couponBox) {
+                    if (codeEl) codeEl.textContent = '';
+                    couponBox.classList.add('hidden');
                 }
-                if (popupObj.message) {
-                    var descEl = document.getElementById('welcomeOfferDesc');
-                    if (descEl) descEl.innerHTML = popupObj.message;
-                }
-                if (popupObj.coupon_code) {
-                    var codeEl = document.getElementById('couponCodeText');
-                    if (codeEl) codeEl.textContent = popupObj.coupon_code;
-                }
-                if (pCtaText) {
-                    var ctaTextEl = document.getElementById('welcomeOfferCtaText');
-                    if (ctaTextEl) ctaTextEl.textContent = pCtaText;
-                }
+
+                var ctaTextEl = document.getElementById('welcomeOfferCtaText');
+                if (ctaTextEl) ctaTextEl.textContent = pCtaText;
+
                 if (popupObj.dismiss_text) {
                     var disEl = document.getElementById('welcomeOfferDismissBtn');
                     if (disEl) disEl.textContent = popupObj.dismiss_text + ' →';
                 }
-                if (popupObj.urgency_text) {
-                    var urgEl = document.getElementById('welcomeOfferUrgencySub');
-                    if (urgEl) urgEl.textContent = popupObj.urgency_text;
+                var urgBar = document.getElementById('welcomeOfferUrgencyBar');
+                var urgEl = document.getElementById('welcomeOfferUrgencySub');
+                if (popupObj.urgency_text && urgEl && urgBar) {
+                    urgEl.textContent = popupObj.urgency_text;
+                    urgBar.classList.remove('hidden');
+                } else if (urgBar) {
+                    urgBar.classList.add('hidden');
                 }
 
                 // PNG Image handling
@@ -3695,7 +3711,7 @@
 
                 window._currentPromoPopupConfig = {
                     ctaUrl: pCtaUrl,
-                    couponCode: popupObj.coupon_code || 'FIRST100'
+                    couponCode: couponCodeVal
                 };
 
                 var delaySec = 10;
@@ -3712,21 +3728,7 @@
                 }, delaySec * 1000);
             }
 
-            // Immediately apply stored banner & hero deal if available in localStorage
-            try {
-                var storedBanner = JSON.parse(localStorage.getItem('mdk_cms_top_banner') || localStorage.getItem('mdk_cms_announcement') || 'null');
-                applyTopBannerUI(storedBanner);
-            } catch(e) {}
-
-            try {
-                var storedHero = JSON.parse(localStorage.getItem('mdk_cms_hero_cta') || 'null');
-                applyHeroPromoUI(storedHero);
-            } catch(e) {}
-
-            try {
-                var storedPopup = JSON.parse(localStorage.getItem('mdk_cms_promo_popup') || 'null');
-                applyPromoPopupUI(storedPopup);
-            } catch(e) {}
+            // Keep banners & popup hidden until verified from authoritative CMS API (Phase 3)
 
             // 1. Fetch CMS blocks
             fetch(apiBase + '/api/cms/homepage')
@@ -4254,22 +4256,23 @@
             closeWelcomeOfferModal();
             var cfg = window._currentPromoPopupConfig || {};
             var target = cfg.ctaUrl || '#plugin';
-            var coupon = cfg.couponCode || 'FIRST100';
+            var coupon = (cfg.couponCode || '').trim();
 
             if (target === '#plugin' || target === '#buy' || target.includes('cashfree')) {
-                openCashfreeModal('ae-workflow-pro', coupon);
+                openCashfreeModal('ae-workflow-pro', coupon || undefined);
             } else if (target.startsWith('#')) {
                 navigateTo(target.substring(1));
             } else if (target) {
                 window.location.href = target;
             } else {
-                openCashfreeModal('ae-workflow-pro', coupon);
+                openCashfreeModal('ae-workflow-pro', coupon || undefined);
             }
         }
 
         function copyCouponCode() {
             var codeEl = document.getElementById('couponCodeText');
-            var code = codeEl ? codeEl.textContent.trim() : 'FIRST100';
+            var code = codeEl ? codeEl.textContent.trim() : '';
+            if (!code) return;
             var label = document.getElementById('copyCouponLabel');
             function showSuccess() {
                 if (label) label.innerText = 'Copied! ✓';

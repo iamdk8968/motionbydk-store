@@ -49,6 +49,12 @@ export async function createProduct(
     description?: string;
     price_inr: number;
     price_usd?: number;
+    original_price_inr?: number | null;
+    original_price_usd?: number | null;
+    offer_price_inr?: number | null;
+    offer_price_usd?: number | null;
+    offer_start_date?: string | null;
+    offer_end_date?: string | null;
     r2_object_key?: string;
     file_url?: string;
     has_license?: number;
@@ -79,6 +85,25 @@ export async function createProduct(
     : ((data as any).priceUsd !== undefined ? Number((data as any).priceUsd) : 0);
   const priceUsd = Number.isFinite(rawPriceUsd) ? Math.max(0, rawPriceUsd) : 0;
 
+  const toPaiseOrNull = (val: any): number | null => {
+    if (val === undefined || val === null || val === '') return null;
+    const num = Number(val);
+    if (!Number.isFinite(num) || num < 0) return null;
+    return Math.round(num);
+  };
+  const toUsdOrNull = (val: any): number | null => {
+    if (val === undefined || val === null || val === '') return null;
+    const num = Number(val);
+    if (!Number.isFinite(num) || num < 0) return null;
+    return Math.round(num * 100) / 100;
+  };
+  const originalPriceInr = toPaiseOrNull(data.original_price_inr);
+  const originalPriceUsd = toUsdOrNull(data.original_price_usd);
+  const offerPriceInr = toPaiseOrNull(data.offer_price_inr);
+  const offerPriceUsd = toUsdOrNull(data.offer_price_usd);
+  const offerStartDate = data.offer_start_date ? String(data.offer_start_date).trim() : null;
+  const offerEndDate = data.offer_end_date ? String(data.offer_end_date).trim() : null;
+
   const toStr = (v: any): string | null => {
     if (v === undefined || v === null || v === '') return null;
     return typeof v === 'string' ? v : JSON.stringify(v);
@@ -89,11 +114,14 @@ export async function createProduct(
   await db
     .prepare(
       `INSERT INTO products (
-        id, name, description, price_inr, price_usd, r2_object_key, file_url,
+        id, name, description, price_inr, price_usd,
+        original_price_inr, original_price_usd, offer_price_inr, offer_price_usd,
+        offer_start_date, offer_end_date,
+        r2_object_key, file_url,
         has_license, max_devices, is_active, category, is_free, allow_coupons, status,
         thumbnail_url, screenshots, compatibility, installation_guide,
         features_list, update_policy, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       cleanId,
@@ -101,6 +129,12 @@ export async function createProduct(
       data.description || null,
       priceInr,
       priceUsd,
+      originalPriceInr,
+      originalPriceUsd,
+      offerPriceInr,
+      offerPriceUsd,
+      offerStartDate,
+      offerEndDate,
       data.r2_object_key || null,
       toStr(data.file_url ?? (data as any).downloadPkg),
       data.has_license !== undefined ? Number(data.has_license) : 0,
@@ -135,6 +169,33 @@ export async function updateProduct(
 
   const now = new Date().toISOString();
 
+  const toPaiseField = (val: any, existingVal: number | null | undefined): number | null => {
+    if (val === undefined) return existingVal ?? null;
+    if (val === null || val === '') return null;
+    const num = Number(val);
+    if (!Number.isFinite(num) || num < 0) return existingVal ?? null;
+    return Math.round(num);
+  };
+  const toUsdField = (val: any, existingVal: number | null | undefined): number | null => {
+    if (val === undefined) return existingVal ?? null;
+    if (val === null || val === '') return null;
+    const num = Number(val);
+    if (!Number.isFinite(num) || num < 0) return existingVal ?? null;
+    return Math.round(num * 100) / 100;
+  };
+  const toDateField = (val: any, existingVal: string | null | undefined): string | null => {
+    if (val === undefined) return existingVal ?? null;
+    if (val === null || val === '') return null;
+    return String(val).trim();
+  };
+
+  const nextOriginalPriceInr = toPaiseField(data.original_price_inr, existing.original_price_inr);
+  const nextOriginalPriceUsd = toUsdField(data.original_price_usd, existing.original_price_usd);
+  const nextOfferPriceInr = toPaiseField(data.offer_price_inr, existing.offer_price_inr);
+  const nextOfferPriceUsd = toUsdField(data.offer_price_usd, existing.offer_price_usd);
+  const nextOfferStartDate = toDateField(data.offer_start_date, existing.offer_start_date);
+  const nextOfferEndDate = toDateField(data.offer_end_date, existing.offer_end_date);
+
   await db
     .prepare(
       `UPDATE products SET
@@ -142,6 +203,12 @@ export async function updateProduct(
         description = COALESCE(?, description),
         price_inr = COALESCE(?, price_inr),
         price_usd = COALESCE(?, price_usd),
+        original_price_inr = ?,
+        original_price_usd = ?,
+        offer_price_inr = ?,
+        offer_price_usd = ?,
+        offer_start_date = ?,
+        offer_end_date = ?,
         r2_object_key = COALESCE(?, r2_object_key),
         file_url = COALESCE(?, file_url),
         has_license = COALESCE(?, has_license),
@@ -165,6 +232,12 @@ export async function updateProduct(
       data.description !== undefined ? data.description : null,
       data.price_inr !== undefined ? data.price_inr : null,
       data.price_usd !== undefined ? data.price_usd : null,
+      nextOriginalPriceInr,
+      nextOriginalPriceUsd,
+      nextOfferPriceInr,
+      nextOfferPriceUsd,
+      nextOfferStartDate,
+      nextOfferEndDate,
       data.r2_object_key !== undefined ? data.r2_object_key : null,
       (data as any).file_url !== undefined ? (data as any).file_url : ((data as any).downloadPkg !== undefined ? (data as any).downloadPkg : null),
       data.has_license !== undefined ? data.has_license : null,

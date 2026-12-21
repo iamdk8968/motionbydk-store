@@ -1808,8 +1808,52 @@
                     </div>
                     <div>
                         <label class="block font-semibold text-gray-300 mb-1">Price USD ($):</label>
-                        <input type="number" id="prod-price-usd-input" required min="0" step="1" placeholder="15"
+                        <input type="number" id="prod-price-usd-input" required min="0" step="0.01" placeholder="15"
                             class="w-full px-3 py-2 bg-dark-base border border-dark-border rounded-lg text-white focus:border-brand">
+                    </div>
+                </div>
+
+                <!-- Genuine Original & Scheduled Offer Pricing (Phase 2) -->
+                <div class="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-amber-300 uppercase tracking-wider">Original &amp; Scheduled Offer Pricing (Optional)</span>
+                        <span class="text-[10px] text-gray-400">Auto-expires after Offer End Date</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold text-gray-300 mb-1">Original Price INR (₹):</label>
+                            <input type="number" id="prod-orig-price-inr-input" min="0" step="1" placeholder="Leave blank if no strikethrough"
+                                class="w-full px-3 py-2 bg-dark-base border border-dark-border rounded-lg text-white focus:border-brand">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-gray-300 mb-1">Original Price USD ($):</label>
+                            <input type="number" id="prod-orig-price-usd-input" min="0" step="0.01" placeholder="Leave blank if no strikethrough"
+                                class="w-full px-3 py-2 bg-dark-base border border-dark-border rounded-lg text-white focus:border-brand">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold text-gray-300 mb-1">Offer Price INR (₹):</label>
+                            <input type="number" id="prod-offer-price-inr-input" min="0" step="1" placeholder="Optional promo price"
+                                class="w-full px-3 py-2 bg-dark-base border border-dark-border rounded-lg text-white focus:border-brand">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-gray-300 mb-1">Offer Price USD ($):</label>
+                            <input type="number" id="prod-offer-price-usd-input" min="0" step="0.01" placeholder="Optional promo price"
+                                class="w-full px-3 py-2 bg-dark-base border border-dark-border rounded-lg text-white focus:border-brand">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold text-gray-300 mb-1">Offer Start Date (ISO / Local):</label>
+                            <input type="datetime-local" id="prod-offer-start-input"
+                                class="w-full px-3 py-2 bg-dark-base border border-dark-border rounded-lg text-white focus:border-brand">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-gray-300 mb-1">Offer End Date (ISO / Local):</label>
+                            <input type="datetime-local" id="prod-offer-end-input"
+                                class="w-full px-3 py-2 bg-dark-base border border-dark-border rounded-lg text-white focus:border-brand">
+                        </div>
                     </div>
                 </div>
 
@@ -3765,6 +3809,10 @@
             document.getElementById('prod-category-input').value = 'plugin';
             document.getElementById('prod-price-inr-input').value = '499';
             document.getElementById('prod-price-usd-input').value = '15';
+            ['prod-orig-price-inr-input', 'prod-orig-price-usd-input', 'prod-offer-price-inr-input', 'prod-offer-price-usd-input', 'prod-offer-start-input', 'prod-offer-end-input'].forEach(fid => {
+                const el = document.getElementById(fid);
+                if (el) el.value = '';
+            });
             document.getElementById('prod-max-devices-input').value = '2';
             document.getElementById('prod-status-input').value = 'PUBLISHED';
             document.getElementById('prod-is-free-input').checked = false;
@@ -3839,7 +3887,30 @@
 
             // Price USD normalization
             const rawUsd = (p.price_usd !== undefined && p.price_usd !== null) ? p.price_usd : (p.priceUsd !== undefined ? p.priceUsd : 15);
-            document.getElementById('prod-price-usd-input').value = Number(rawUsd).toFixed(0);
+            document.getElementById('prod-price-usd-input').value = Number(rawUsd).toFixed(2).replace(/\.00$/, '');
+
+            // Genuine Original & Scheduled Offer Pricing normalization
+            const toRupeeInput = (v) => (v !== undefined && v !== null && v !== '') ? Math.round(Number(v) / 100) : '';
+            const toUsdInput = (v) => (v !== undefined && v !== null && v !== '') ? Number(v).toFixed(2).replace(/\.00$/, '') : '';
+            const toDateTimeLocal = (v) => {
+                if (!v) return '';
+                const d = new Date(v);
+                if (isNaN(d.getTime())) return '';
+                const pad = n => String(n).padStart(2, '0');
+                return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            };
+            const elOrigInr = document.getElementById('prod-orig-price-inr-input');
+            const elOrigUsd = document.getElementById('prod-orig-price-usd-input');
+            const elOfferInr = document.getElementById('prod-offer-price-inr-input');
+            const elOfferUsd = document.getElementById('prod-offer-price-usd-input');
+            const elOfferStart = document.getElementById('prod-offer-start-input');
+            const elOfferEnd = document.getElementById('prod-offer-end-input');
+            if (elOrigInr) elOrigInr.value = toRupeeInput(p.original_price_inr);
+            if (elOrigUsd) elOrigUsd.value = toUsdInput(p.original_price_usd);
+            if (elOfferInr) elOfferInr.value = toRupeeInput(p.offer_price_inr);
+            if (elOfferUsd) elOfferUsd.value = toUsdInput(p.offer_price_usd);
+            if (elOfferStart) elOfferStart.value = toDateTimeLocal(p.offer_start_date);
+            if (elOfferEnd) elOfferEnd.value = toDateTimeLocal(p.offer_end_date);
 
             document.getElementById('prod-max-devices-input').value = p.max_devices !== undefined ? p.max_devices : (p.maxDevices !== undefined ? p.maxDevices : 2);
             document.getElementById('prod-status-input').value = p.status || 'PUBLISHED';
@@ -3941,7 +4012,31 @@
             const category = document.getElementById('prod-category-input').value;
             const inrInputVal = parseFloat(document.getElementById('prod-price-inr-input').value) || 0;
             const priceInr = Math.round(inrInputVal * 100);
-            const priceUsd = parseFloat(document.getElementById('prod-price-usd-input').value) || 0;
+            const priceUsd = Math.round((parseFloat(document.getElementById('prod-price-usd-input').value) || 0) * 100) / 100;
+            const parseOptPaise = (elId) => {
+                const v = (document.getElementById(elId)?.value || '').trim();
+                if (v === '') return null;
+                const n = parseFloat(v);
+                return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
+            };
+            const parseOptUsd = (elId) => {
+                const v = (document.getElementById(elId)?.value || '').trim();
+                if (v === '') return null;
+                const n = parseFloat(v);
+                return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
+            };
+            const parseOptIso = (elId) => {
+                const v = (document.getElementById(elId)?.value || '').trim();
+                if (!v) return null;
+                const d = new Date(v);
+                return isNaN(d.getTime()) ? null : d.toISOString();
+            };
+            const originalPriceInr = parseOptPaise('prod-orig-price-inr-input');
+            const originalPriceUsd = parseOptUsd('prod-orig-price-usd-input');
+            const offerPriceInr = parseOptPaise('prod-offer-price-inr-input');
+            const offerPriceUsd = parseOptUsd('prod-offer-price-usd-input');
+            const offerStartDate = parseOptIso('prod-offer-start-input');
+            const offerEndDate = parseOptIso('prod-offer-end-input');
             const isFree = (document.getElementById('prod-is-free-input').checked || category === 'free' || inrInputVal === 0) ? 1 : 0;
             const hasLicense = (!isFree && document.getElementById('prod-has-license-input')?.checked) ? 1 : 0;
             const maxDevices = hasLicense ? (parseInt(document.getElementById('prod-max-devices-input').value, 10) || 2) : 0;
@@ -3963,6 +4058,12 @@
                 category,
                 price_inr: priceInr,
                 price_usd: priceUsd,
+                original_price_inr: originalPriceInr,
+                original_price_usd: originalPriceUsd,
+                offer_price_inr: offerPriceInr,
+                offer_price_usd: offerPriceUsd,
+                offer_start_date: offerStartDate,
+                offer_end_date: offerEndDate,
                 priceInr: inrInputVal,
                 priceUsd: priceUsd,
                 has_license: hasLicense,
