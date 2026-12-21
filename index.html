@@ -3467,7 +3467,7 @@
                 if (aeProd.priceInr !== undefined && aeProd.priceInr !== null) {
                     aeBase = Number(aeProd.priceInr);
                 } else if (aeProd.price_inr !== undefined && aeProd.price_inr !== null) {
-                    aeBase = aeProd.price_inr > 1000 ? Math.round(aeProd.price_inr / 100) : Number(aeProd.price_inr);
+                    aeBase = Math.round(Number(aeProd.price_inr)) / 100;
                 }
                 if (aeProd.priceUsd !== undefined && aeProd.priceUsd !== null) {
                     aeUsd = Number(aeProd.priceUsd);
@@ -3486,7 +3486,7 @@
                 if (comboProd.priceInr !== undefined && comboProd.priceInr !== null) {
                     comboBase = Number(comboProd.priceInr);
                 } else if (comboProd.price_inr !== undefined && comboProd.price_inr !== null) {
-                    comboBase = comboProd.price_inr > 1000 ? Math.round(comboProd.price_inr / 100) : Number(comboProd.price_inr);
+                    comboBase = Math.round(Number(comboProd.price_inr)) / 100;
                 }
                 if (comboProd.priceUsd !== undefined && comboProd.priceUsd !== null) {
                     comboUsd = Number(comboProd.priceUsd);
@@ -3762,7 +3762,7 @@
                 var customAe = custom.find(function(x) { return x.id === 'ae-workflow-pro'; });
                 if (customAe) {
                     if (customAe.priceInr !== undefined && customAe.priceInr !== null) mdkProductPrices.INR = Number(customAe.priceInr);
-                    else if (customAe.price_inr !== undefined && customAe.price_inr !== null) mdkProductPrices.INR = customAe.price_inr > 1000 ? Math.round(customAe.price_inr / 100) : customAe.price_inr;
+                    else if (customAe.price_inr !== undefined && customAe.price_inr !== null) mdkProductPrices.INR = Math.round(Number(customAe.price_inr)) / 100;
                     if (customAe.priceUsd !== undefined && customAe.priceUsd !== null) mdkProductPrices.USD = Number(customAe.priceUsd);
                     else if (customAe.price_usd !== undefined && customAe.price_usd !== null) mdkProductPrices.USD = Number(customAe.price_usd);
                     applyCurrencyUI();
@@ -3786,7 +3786,7 @@
                         if (p.priceInr !== undefined && p.priceInr !== null) {
                             mdkProductPrices.INR = Number(p.priceInr);
                         } else if (p.price_inr !== undefined && p.price_inr !== null) {
-                            mdkProductPrices.INR = p.price_inr > 1000 ? Math.round(p.price_inr / 100) : p.price_inr;
+                            mdkProductPrices.INR = Math.round(Number(p.price_inr)) / 100;
                         } else if (p.inr_price_paise) {
                             mdkProductPrices.INR = Math.round(p.inr_price_paise / 100);
                         }
@@ -3794,7 +3794,7 @@
                         if (p.priceUsd !== undefined && p.priceUsd !== null) {
                             mdkProductPrices.USD = Number(p.priceUsd);
                         } else if (p.price_usd !== undefined && p.price_usd !== null) {
-                            mdkProductPrices.USD = Math.round(p.price_usd);
+                            mdkProductPrices.USD = Number(p.price_usd);
                         } else if (p.usd_price_cents) {
                             mdkProductPrices.USD = Math.round(p.usd_price_cents / 100);
                         }
@@ -3956,9 +3956,9 @@
                 var thumb = p.thumbnail_url || p.thumbnail || 'assets/plugin_hero_ui.jpg';
                 var rawInr = 0;
                 if (p.price_inr !== undefined && p.price_inr !== null) {
-                    rawInr = p.price_inr > 1000 ? Math.round(p.price_inr / 100) : p.price_inr;
+                    rawInr = Math.round(Number(p.price_inr)) / 100;
                 } else if (p.priceInr !== undefined && p.priceInr !== null) {
-                    rawInr = p.priceInr > 1000 ? Math.round(p.priceInr / 100) : p.priceInr;
+                    rawInr = Number(p.priceInr);
                 }
                 var rawUsd = (p.price_usd !== undefined && p.price_usd !== null) ? Number(p.price_usd) : (p.priceUsd !== undefined ? Number(p.priceUsd) : 15);
                 var isFree = (p.is_free === 1 || p.isFree === true || p.category === 'free' || rawInr === 0);
@@ -4132,9 +4132,9 @@
 
                 var rawInr = 0;
                 if (p.price_inr !== undefined && p.price_inr !== null) {
-                    rawInr = p.price_inr > 1000 ? Math.round(p.price_inr / 100) : p.price_inr;
+                    rawInr = Math.round(Number(p.price_inr)) / 100;
                 } else if (p.priceInr !== undefined && p.priceInr !== null) {
-                    rawInr = p.priceInr > 1000 ? Math.round(p.priceInr / 100) : p.priceInr;
+                    rawInr = Number(p.priceInr);
                 }
 
                 var thumb = p.thumbnail_url || p.thumbnail || 'assets/plugin_hero_ui.jpg';
@@ -4469,9 +4469,9 @@
             var isUsd = (window.currentCurrency || 'INR') === 'USD';
             var priceInr = 499;
             if (p.price_inr !== undefined && p.price_inr !== null) {
-                priceInr = p.price_inr > 1000 ? Math.round(p.price_inr / 100) : p.price_inr;
+                priceInr = Math.round(Number(p.price_inr)) / 100;
             } else if (p.priceInr !== undefined && p.priceInr !== null) {
-                priceInr = p.priceInr > 1000 ? Math.round(p.priceInr / 100) : p.priceInr;
+                priceInr = Number(p.priceInr);
             }
             var priceUsd = (p.price_usd !== undefined && p.price_usd !== null) ? Number(p.price_usd) : (p.priceUsd !== undefined ? Number(p.priceUsd) : 15);
             window.currentDetailBasePriceInr = priceInr;
