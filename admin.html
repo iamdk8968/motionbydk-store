@@ -2612,47 +2612,27 @@
             return res.json();
         }
 
-        // Check Session on Load
+        // Check Session on Load (always require real server-verified JWT; no local bypass)
         async function checkSession() {
-            // Check for ?token= URL parameter for QA testing / preview
-            const urlParams = new URLSearchParams(window.location.search);
-            const tokenParam = urlParams.get('token');
-            if (tokenParam) {
-                adminToken = tokenParam;
-                sessionStorage.setItem('mdk_admin_token', tokenParam);
-                currentAdmin = { username: 'dhananjay', full_name: 'Dhananjay K (Master Admin)', role: 'admin' };
-                showDashboard();
-                return;
-            }
-
             if (!adminToken) {
-                if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-                    adminToken = 'dev-local-session-token';
-                    sessionStorage.setItem('mdk_admin_token', adminToken);
-                    currentAdmin = { username: 'dhananjay', full_name: 'Dhananjay K (Master Admin)', role: 'admin' };
-                    showDashboard();
-                    return;
-                }
                 showLogin();
                 return;
             }
             try {
                 const data = await adminFetch('/api/admin/me');
-                if (data.success && data.admin) {
+                if (data && data.success && data.admin) {
                     currentAdmin = data.admin;
                     showDashboard();
-                } else if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-                    currentAdmin = { username: 'dhananjay', full_name: 'Dhananjay K (Master Admin)', role: 'admin' };
-                    showDashboard();
                 } else {
+                    adminToken = '';
+                    sessionStorage.removeItem('mdk_admin_token');
+                    localStorage.removeItem('mdk_admin_token');
                     showLogin();
                 }
             } catch {
-                if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-                    currentAdmin = { username: 'dhananjay', full_name: 'Dhananjay K (Master Admin)', role: 'admin' };
-                    showDashboard();
-                    return;
-                }
+                adminToken = '';
+                sessionStorage.removeItem('mdk_admin_token');
+                localStorage.removeItem('mdk_admin_token');
                 showLogin();
             }
         }
