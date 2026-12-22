@@ -39,7 +39,19 @@ export async function recordTelemetryPing(
   const now = new Date().toISOString();
   const pluginVersion = String(input.version || 'unknown').trim().slice(0, 32);
   const os = String(input.os || 'unknown').trim().toLowerCase().slice(0, 16);
-  const licenseStatus = String(input.licenseStatus || 'trial').trim().toLowerCase().slice(0, 16);
+  let licenseStatus = String(input.licenseStatus || 'trial').trim().toLowerCase().slice(0, 16);
+  // Server-side truth check: only mark 'active' (Paid) if this machine_id has an active license_activations row
+  try {
+    const act = await db
+      .prepare(`SELECT 1 AS ok FROM license_activations WHERE machine_id = ? AND is_active = 1 LIMIT 1`)
+      .bind(machineId)
+      .first<any>();
+    if (act && act.ok) {
+      licenseStatus = 'active';
+    } else if (licenseStatus === 'active') {
+      licenseStatus = 'trial';
+    }
+  } catch (e) {}
   const aeVersion = String(input.aeVersion || '').trim().slice(0, 32);
 
   await db
@@ -73,16 +85,22 @@ export async function getTelemetrySummary(db: D1Database) {
     .prepare(
       `SELECT
         COUNT(*) AS total_unique,
-        COALESCE(SUM(CASE WHEN last_seen_at >= ? THEN 1 ELSE 0 END), 0) AS active_24h,
-        COALESCE(SUM(CASE WHEN last_seen_at >= ? THEN 1 ELSE 0 END), 0) AS active_7d,
-        COALESCE(SUM(CASE WHEN last_seen_at >= ? THEN 1 ELSE 0 END), 0) AS active_30d,
-        COALESCE(SUM(CASE WHEN license_status = 'active' THEN 1 ELSE 0 END), 0) AS paid_users,
-        COALESCE(SUM(CASE WHEN license_status = 'trial' THEN 1 ELSE 0 END), 0) AS trial_users,
-        COALESCE(SUM(CASE WHEN license_status = 'expired' THEN 1 ELSE 0 END), 0) AS expired_users,
-        COALESCE(SUM(CASE WHEN os = 'mac' THEN 1 ELSE 0 END), 0) AS mac_users,
-        COALESCE(SUM(CASE WHEN os = 'win' THEN 1 ELSE 0 END), 0) AS win_users,
-        COALESCE(SUM(launch_count), 0) AS total_launches
-      FROM plugin_telemetry`
+        COALESCE(SUM(CASE WHEN pt.last_seen_at >= ? THEN 1 ELSE 0 END), 0) AS active_24h,
+        COALESCE(SUM(CASE WHEN pt.last_seen_at >= ? THEN 1 ELSE 0 END), 0) AS active_7d,
+        COALESCE(SUM(CASE WHEN pt.last_seen_at >= ? THEN 1 ELSE 0 END), 0) AS active_30d,
+        COALESCE(SUM(CASE WHEN EXISTS (
+          SELECT 1 FROM license_activations la WHERE la.machine_id = pt.machine_id AND la.is_active = 1
+        ) THEN 1 ELSE 0 END), 0) AS paid_users,
+        COALESCE(SUM(CASE WHEN NOT EXISTS (
+          SELECT 1 FROM license_activations la WHERE la.machine_id = pt.machine_id AND la.is_active = 1
+        ) AND pt.license_status != 'expired' THEN 1 ELSE 0 END), 0) AS trial_users,
+        COALESCE(SUM(CASE WHEN NOT EXISTS (
+          SELECT 1 FROM license_activations la WHERE la.machine_id = pt.machine_id AND la.is_active = 1
+        ) AND pt.license_status = 'expired' THEN 1 ELSE 0 END), 0) AS expired_users,
+        COALESCE(SUM(CASE WHEN pt.os = 'mac' THEN 1 ELSE 0 END), 0) AS mac_users,
+        COALESCE(SUM(CASE WHEN pt.os = 'win' THEN 1 ELSE 0 END), 0) AS win_users,
+        COALESCE(SUM(pt.launch_count), 0) AS total_launches
+      FROM plugin_telemetry pt`
     )
     .bind(cutoff24h, cutoff7d, cutoff30d)
     .first<any>();
@@ -126,9 +144,15 @@ export async function getTelemetrySummary(db: D1Database) {
 
   const recentRes = await db
     .prepare(
-      `SELECT machine_id, plugin_version, os, license_status, launch_count, first_seen_at, last_seen_at
-       FROM plugin_telemetry
-       ORDER BY last_seen_at DESC
+      `SELECT pt.machine_id, pt.plugin_version, pt.os,
+        CASE
+          WHEN EXISTS (SELECT 1 FROM license_activations la WHERE la.machine_id = pt.machine_id AND la.is_active = 1) THEN 'active'
+          WHEN pt.license_status = 'expired' THEN 'expired'
+          ELSE 'trial'
+        END AS license_status,
+        pt.launch_count, pt.first_seen_at, pt.last_seen_at
+       FROM plugin_telemetry pt
+       ORDER BY pt.last_seen_at DESC
        LIMIT 20`
     )
     .all<any>();
