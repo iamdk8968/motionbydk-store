@@ -2567,8 +2567,8 @@
     <!-- ============================================================== -->
     <!-- AESCRIPTS-STYLE PRODUCT DETAIL MODAL (OFFICIAL DESIGN DEMO)    -->
     <!-- ============================================================== -->
-    <div id="productDetailModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-300 overflow-y-auto">
-        <div class="modal-box relative w-full max-w-5xl bg-[#0c0e17] border border-white/15 rounded-3xl shadow-2xl p-5 sm:p-8 transform scale-95 transition-transform duration-300 my-auto text-left max-h-[92vh] overflow-y-auto">
+    <div id="productDetailModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/90 opacity-0 pointer-events-none transition-opacity duration-200 overflow-y-auto" style="-webkit-overflow-scrolling: touch; overscroll-behavior: contain; will-change: opacity;">
+        <div class="modal-box relative w-full max-w-5xl bg-[#0c0e17] border border-white/15 rounded-3xl shadow-2xl p-5 sm:p-8 my-auto text-left max-h-[90dvh] overflow-y-auto" style="-webkit-overflow-scrolling: touch; overscroll-behavior: contain; transform: translateZ(0);">
             
             <!-- Breadcrumb & Close Bar -->
             <div class="flex items-center justify-between pb-4 border-b border-white/10 mb-6">
@@ -2735,8 +2735,8 @@
                                 <span id="detailBuyBtnText">Buy Now &mdash; ₹499 (Instant License)</span>
                             </button>
 
-                            <!-- 2. THE PROMINENT FREE TRIAL BUTTON (Requested by User!) -->
-                            <button id="detailFreeTrialBtn" onclick="closeProductDetailModal(); openFreeTrialModal('ae-workflow-pro')" class="w-full py-3 px-6 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 hover:text-emerald-200 border-2 border-emerald-400/50 font-heading font-black text-sm rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md">
+                            <!-- 2. THE PROMINENT FREE TRIAL BUTTON (Plugin products only — hidden by default) -->
+                            <button id="detailFreeTrialBtn" style="display: none;" onclick="closeProductDetailModal(); openFreeTrialModal('ae-workflow-pro')" class="w-full py-3 px-6 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 hover:text-emerald-200 border-2 border-emerald-400/50 font-heading font-black text-sm rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md">
                                 <span class="text-base">☁</span>
                                 <span>FREE TRIAL (7 Days Full Access)</span>
                             </button>
@@ -4495,7 +4495,8 @@
 
             var trialBtn = document.getElementById('detailFreeTrialBtn');
             if (trialBtn) {
-                var hasTrial = (p.free_trial_enabled !== 0 && (p.category === 'plugin' || p.trial_url || p.file_url));
+                var isPluginProduct = (p.category === 'plugin' || p.id === 'ae-workflow-pro');
+                var hasTrial = (p.free_trial_enabled === 1 || (isPluginProduct && p.free_trial_enabled !== 0));
                 if (hasTrial) {
                     trialBtn.style.display = 'flex';
                     trialBtn.setAttribute('onclick', "closeProductDetailModal(); openFreeTrialModal('" + p.id + "')");
@@ -4529,17 +4530,15 @@
             }
 
             modal.classList.remove('opacity-0', 'pointer-events-none');
-            var box = modal.querySelector('.modal-box');
-            if (box) { box.classList.remove('scale-95'); box.classList.add('scale-100'); }
             document.body.classList.add('overflow-hidden');
-            if (typeof lucide !== 'undefined') lucide.createIcons();
+            if (typeof lucide !== 'undefined' && lucide.createIcons) {
+                try { lucide.createIcons({ root: modal }); } catch(e) { lucide.createIcons(); }
+            }
         }
 
         function closeProductDetailModal() {
             var modal = document.getElementById('productDetailModal');
             if (!modal) return;
-            var box = modal.querySelector('.modal-box');
-            if (box) { box.classList.remove('scale-100'); box.classList.add('scale-95'); }
             modal.classList.add('opacity-0', 'pointer-events-none');
             document.body.classList.remove('overflow-hidden');
         }
