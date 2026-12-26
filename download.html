@@ -12,13 +12,24 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800;900&display=swap">
     <link rel="stylesheet" href="assets/tailwind-built.css">
+    <style>
+        html, body { background-color: #07090e !important; color: #f3f4f6 !important; margin: 0; font-family: 'Inter', sans-serif; }
+        .dl-header { background-color: rgba(7, 9, 14, 0.96); border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+        .dl-card { background-color: #0c0e17; border: 1px solid rgba(255, 255, 255, 0.14); }
+        .dl-subcard { background-color: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .dl-logo-box { background-color: #0e111a; border: 1px solid rgba(255, 122, 0, 0.4); }
+        .dl-btn { background-color: #ff7a00; color: #000000 !important; }
+        .dl-btn:hover { background-color: #ff9429; }
+        .dl-badge { background-color: rgba(255, 122, 0, 0.15); border: 1px solid rgba(255, 122, 0, 0.4); color: #ff7a00; }
+        .dl-tip { background-color: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: #a7f3d0; }
+    </style>
 </head>
-<body class="bg-[#07090e] text-gray-100 font-sans min-h-screen flex flex-col selection:bg-brand selection:text-black">
+<body class="font-sans min-h-screen flex flex-col selection:bg-brand selection:text-black">
     <!-- Minimal Branded Header -->
-    <header class="border-b border-white/10 bg-[#07090e]/90 sticky top-0 z-40">
+    <header class="dl-header sticky top-0 z-40">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
             <a href="index.html" class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-[#0e111a] border border-brand/40 p-1.5 flex items-center justify-center">
+                <div class="dl-logo-box w-9 h-9 rounded-xl p-1.5 flex items-center justify-center">
                     <img src="assets/icon.svg" alt="Motion by DK" class="w-full h-full object-contain">
                 </div>
                 <span class="font-heading font-black text-lg tracking-tight text-white">MOTION<span class="text-brand">BY DK</span></span>
@@ -29,8 +40,8 @@
 
     <!-- Main Download Card -->
     <main class="flex-1 flex items-center justify-center px-4 py-12 sm:py-16">
-        <div class="w-full max-w-2xl bg-[#0c0e17] border border-white/15 rounded-3xl p-6 sm:p-10 shadow-2xl">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand/15 border border-brand/35 text-brand text-[11px] font-bold uppercase tracking-wider mb-5">
+        <div class="dl-card w-full max-w-2xl rounded-3xl p-6 sm:p-10 shadow-2xl">
+            <div class="dl-badge inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-5">
                 <span class="w-1.5 h-1.5 rounded-full bg-brand"></span>
                 <span>Official Licensed Installer</span>
             </div>
@@ -43,7 +54,7 @@
             </p>
 
             <!-- Primary Download Button -->
-            <a id="officialDownloadBtn" href="https://motionbydk-api.motionbydk-api.workers.dev/api/trial/download?product=ae-workflow-pro" class="w-full py-4 px-6 bg-brand hover:bg-brand-hover text-black font-heading font-black text-base rounded-2xl transition-all flex items-center justify-center gap-2.5 shadow-brand mb-3">
+            <a id="officialDownloadBtn" href="https://motionbydk-api.motionbydk-api.workers.dev/api/trial/download?product=ae-workflow-pro" class="dl-btn w-full py-4 px-6 font-heading font-black text-base rounded-2xl transition-all flex items-center justify-center gap-2.5 shadow-brand mb-3">
                 <span>&#8681; Download Official Package</span>
             </a>
             <div class="text-center text-xs text-gray-400 mb-8" id="packageMeta">
@@ -52,7 +63,7 @@
 
             <!-- Setup & Activation Instructions -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-6 border-t border-white/10 text-xs">
-                <div class="bg-white/[0.03] border border-white/10 rounded-2xl p-4">
+                <div class="dl-subcard rounded-2xl p-4">
                     <h2 class="font-heading font-bold text-white text-sm mb-2">macOS Setup</h2>
                     <ol class="space-y-1.5 text-gray-400 list-decimal pl-4">
                         <li>Unzip the downloaded folder.</li>
@@ -60,7 +71,7 @@
                         <li>Restart After Effects completely (<code class="text-white">Cmd + Q</code>).</li>
                     </ol>
                 </div>
-                <div class="bg-white/[0.03] border border-white/10 rounded-2xl p-4">
+                <div class="dl-subcard rounded-2xl p-4">
                     <h2 class="font-heading font-bold text-white text-sm mb-2">Windows Setup</h2>
                     <ol class="space-y-1.5 text-gray-400 list-decimal pl-4">
                         <li>Extract the ZIP completely (do not run inside ZIP).</li>
@@ -71,7 +82,7 @@
             </div>
 
             <!-- Activation Note -->
-            <div class="mt-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4 text-xs text-emerald-200 leading-relaxed">
+            <div class="dl-tip mt-4 rounded-2xl p-4 text-xs leading-relaxed">
                 <strong class="text-emerald-300 block mb-1">How to Activate Your License Key:</strong>
                 Open After Effects &rarr; <strong>Window &rarr; Extensions &rarr; MotionByDk AEworkflow</strong> &rarr; Click <strong>Activate</strong> &rarr; Paste your personal license key and click <strong>Activate License</strong>.
             </div>
