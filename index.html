@@ -365,21 +365,57 @@
 
         /* Mobile Fit-to-screen & Anti-Wobble Reset */
         html {
-            overflow-x: hidden !important;
-            width: 100% !important;
-            max-width: 100vw !important;
-            -webkit-text-size-adjust: 100% !important;
-            touch-action: pan-y !important;
+            overflow-x: hidden;
+            width: 100%;
+            max-width: 100vw;
+            -webkit-text-size-adjust: 100%;
             scroll-behavior: smooth;
         }
         body {
-            overflow-x: hidden !important;
-            width: 100% !important;
-            max-width: 100vw !important;
-            position: relative !important;
-            touch-action: pan-y !important;
-            margin: 0 !important;
-            padding: 0 !important;
+            overflow-x: hidden;
+            width: 100%;
+            max-width: 100vw;
+            position: relative;
+            margin: 0;
+            padding: 0;
+        }
+        body.modal-open {
+            overflow: hidden !important;
+        }
+        /* Rock-solid single-scroll, zero-flicker Product Detail Modal */
+        #productDetailModal {
+            position: fixed;
+            inset: 0;
+            z-index: 90;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+            background-color: rgba(5, 7, 12, 0.94);
+            padding: 12px;
+        }
+        #productDetailModal.is-hidden {
+            display: none !important;
+        }
+        #productDetailModal > .modal-box {
+            width: 100%;
+            max-width: 64rem;
+            max-height: none !important;
+            overflow: visible !important;
+            margin: 8px 0 32px 0;
+            background-color: #0c0e17;
+        }
+        @media (min-width: 1024px) {
+            #productDetailModal {
+                align-items: center;
+                padding: 24px;
+            }
+            #productDetailModal > .modal-box {
+                margin: auto 0;
+            }
         }
         *, *::before, *::after {
             box-sizing: border-box !important;
@@ -2567,8 +2603,8 @@
     <!-- ============================================================== -->
     <!-- AESCRIPTS-STYLE PRODUCT DETAIL MODAL (OFFICIAL DESIGN DEMO)    -->
     <!-- ============================================================== -->
-    <div id="productDetailModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/90 opacity-0 pointer-events-none transition-opacity duration-200 overflow-y-auto" style="-webkit-overflow-scrolling: touch; overscroll-behavior: contain; will-change: opacity;">
-        <div class="modal-box relative w-full max-w-5xl bg-[#0c0e17] border border-white/15 rounded-3xl shadow-2xl p-5 sm:p-8 my-auto text-left max-h-[90dvh] overflow-y-auto" style="-webkit-overflow-scrolling: touch; overscroll-behavior: contain; transform: translateZ(0);">
+    <div id="productDetailModal" class="is-hidden">
+        <div class="modal-box relative w-full max-w-5xl bg-[#0c0e17] border border-white/15 rounded-3xl shadow-2xl p-5 sm:p-8 text-left">
             
             <!-- Breadcrumb & Close Bar -->
             <div class="flex items-center justify-between pb-4 border-b border-white/10 mb-6">
@@ -4529,8 +4565,9 @@
                     '<p><strong>License Validity:</strong> ' + (p.max_devices || 2) + ' PCs simultaneous activation with online resets.</p>';
             }
 
-            modal.classList.remove('opacity-0', 'pointer-events-none');
-            document.body.classList.add('overflow-hidden');
+            modal.classList.remove('is-hidden', 'opacity-0', 'pointer-events-none');
+            modal.scrollTop = 0;
+            document.body.classList.add('modal-open');
             if (typeof lucide !== 'undefined' && lucide.createIcons) {
                 try { lucide.createIcons({ root: modal }); } catch(e) { lucide.createIcons(); }
             }
@@ -4539,8 +4576,8 @@
         function closeProductDetailModal() {
             var modal = document.getElementById('productDetailModal');
             if (!modal) return;
-            modal.classList.add('opacity-0', 'pointer-events-none');
-            document.body.classList.remove('overflow-hidden');
+            modal.classList.add('is-hidden');
+            document.body.classList.remove('modal-open');
         }
 
         function switchDetailTab(tabName) {
